@@ -122,14 +122,6 @@ export async function drawInvite(): Promise<Blob> {
   return canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 });
 }
 
-/** Text cut with an ellipsis to fit `max` pixels in the current font. */
-function fit(ctx: OffscreenCanvasRenderingContext2D, text: string, max: number): string {
-  if (ctx.measureText(text).width <= max) return text;
-  const chars = [...text];
-  while (chars.length > 1 && ctx.measureText(`${chars.join("")}…`).width > max) chars.pop();
-  return `${chars.join("").trimEnd()}…`;
-}
-
 /** The mark and wordmark, small, in the bottom-right corner. */
 async function lockup(ctx: OffscreenCanvasRenderingContext2D): Promise<void> {
   const mark = await loadSvg(logoSvg, 44);

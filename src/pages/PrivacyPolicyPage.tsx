@@ -42,11 +42,11 @@ export function PrivacyPolicyPage() {
               visible to anyone, except where it is encrypted (direct messages and Concord communities, below).
             </p>
             <p>
-              Out of the box, {APP_NAME} uses a few default servers, some of which are operated by Soapbox, the team
-              behind {APP_NAME}: the relay <code>relay.ditto.pub</code>, the file server <code>blossom.ditto.pub</code>,
-              the link-preview service at <code>ditto.pub</code>, and the voice broker at <code>armada.buzz</code>. The
-              rest are run by independent operators. You can replace the relays, file servers and voice server in
-              Settings, and anyone can host their own.
+              Out of the box, {APP_NAME} connects to public default infrastructure including the relay{" "}
+              <code>relay.ditto.pub</code>, the file server <code>blossom.ditto.pub</code>, the link-preview
+              service at <code>ditto.pub</code>, and the voice broker at <code>armada.buzz</code>, alongside
+              independent community relays. You can replace the relays, file servers and voice server in Settings,
+              and anyone can host their own.
             </p>
           </section>
 
@@ -115,10 +115,9 @@ export function PrivacyPolicyPage() {
               analytics in the client, on any platform.
             </p>
             <p>
-              The website at armada.buzz is served by Soapbox's hosting gateway, which collects error reports when
-              the page crashes: the error, the page address, and a short trail of recent clicks, page changes and
-              network requests leading up to it, with secret keys removed. The Android, iOS and desktop apps do not
-              load it, and a self-hosted copy of {APP_NAME} only sends these reports if its host turns them on.
+              When hosted on a web gateway that enables crash diagnostics, unhandled page crashes may record the
+              error, page route, and recent UI actions with secret keys stripped. The Android, iOS and desktop
+              builds do not send crash telemetry, and self-hosted deployments only emit it if configured by the host.
             </p>
           </section>
 
@@ -158,11 +157,12 @@ export function PrivacyPolicyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-foreground">Contact</h2>
+            <h2 className="text-base font-bold text-foreground">Open Source &amp; Beta Notice</h2>
             <p>
-              If you have questions about this privacy policy, you can reach the team behind {APP_NAME} at{" "}
-              <a href="https://soapbox.pub" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">
-                soapbox.pub
+              {APP_NAME} is currently in beta and has no active support channel yet. It is built on the open-source
+              Armada codebase licensed under GNU AGPL-3.0, available on{" "}
+              <a href="https://github.com/soapbox-pub/armada" className="text-primary hover:underline" target="_blank" rel="noopener noreferrer">
+                GitHub
               </a>.
             </p>
           </section>

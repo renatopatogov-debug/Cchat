@@ -18,23 +18,13 @@ import { toast } from "@/hooks/useToast";
 import { FormattedMessage, useIntl } from "@/i18n";
 import {
   ORDER_STATUS_LABELS,
-  canonicalOrderSeed,
-  computeCommitment,
-  deriveOrderSecret,
-  encodeConfirmDeliveryCall,
-  encodeOpenDisputeCall,
-  encodeRefundArbiterTimeoutCall,
-  encodeRefundBySellerCall,
-  encodeRefundTimeoutCall,
-  fetchOnchainOrder,
-  formatTokenAmount,
-  resolveActiveChainAndTokens,
+  escrowService,
   type DeliveryConfirmQr,
   type Hex,
   type OnchainOrder,
-} from "@/lib/escrowClient";
-import { unlockEvmPrivateKey } from "@/lib/evmWallet";
-import { enqueueMeshEscrowPacket } from "@/lib/meshOutbox";
+} from "@/services/escrowService";
+import { meshOutboxService } from "@/services/meshOutboxService";
+import { walletService } from "@/services/walletService";
 
 export interface EscrowOrderCardProps {
   chainId: number;
@@ -70,7 +60,7 @@ export function EscrowOrderCard({
   const [manualCode, setManualCode] = useState("");
   const [manualSalt, setManualSalt] = useState("");
 
-  const { chain, tokens } = resolveActiveChainAndTokens(chainId);
+  const { chain, tokens } = escrowService.resolveActiveChainAndTokens(chainId);
   const activeSecret = buyerSecret ?? recoveredSecret;
 
   const refreshOnchain = useCallback(async () => {
@@ -86,7 +76,7 @@ export function EscrowOrderCard({
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchOnchainOrder(chain.rpcUrls[0], escrowAddress, orderId);
+      const data = await escrowService.fetchOnchainOrder(chain.rpcUrls[0], escrowAddress, orderId);
       setOrder(data);
     } catch (e) {
       setError(
@@ -118,9 +108,9 @@ export function EscrowOrderCard({
   const handleRecoverBuyerCode = async () => {
     if (!order || !nostrPubkey) return;
     try {
-      const priv = await unlockEvmPrivateKey(nostrPubkey, unlockPin);
+      const priv = await walletService.unlockPrivateKey(nostrPubkey, unlockPin);
       try {
-        const seed = canonicalOrderSeed({
+        const seed = escrowService.canonicalOrderSeed({
           chainId,
           escrow: escrowAddress,
           seller: order.seller,
@@ -128,7 +118,7 @@ export function EscrowOrderCard({
           amount: order.amount,
           deliveryDeadline: order.deliveryDeadline,
         });
-        const derived = deriveOrderSecret(priv, seed);
+        const derived = escrowService.deriveOrderSecret(priv, seed);
         if (derived.commitment.toLowerCase() !== order.codeCommitment.toLowerCase()) {
           toast({
             title: intl.formatMessage({
@@ -192,7 +182,7 @@ export function EscrowOrderCard({
     }
     const saltHex = (manualSalt.startsWith("0x") ? manualSalt : `0x${manualSalt}`) as Hex;
     try {
-      const commitment = computeCommitment(manualCode, saltHex);
+      const commitment = escrowService.computeCommitment(manualCode, saltHex);
       if (commitment.toLowerCase() !== order.codeCommitment.toLowerCase()) {
         toast({
           title: intl.formatMessage({
@@ -209,7 +199,7 @@ export function EscrowOrderCard({
       }
 
       if (!navigator.onLine) {
-        await enqueueMeshEscrowPacket({
+        await meshOutboxService.enqueue({
           kind: "confirm-delivery",
           chainId,
           escrow: escrowAddress,
@@ -230,7 +220,7 @@ export function EscrowOrderCard({
         return;
       }
 
-      const calldata = encodeConfirmDeliveryCall(orderId, manualCode, saltHex);
+      const calldata = escrowService.encodeConfirmDeliveryCall(orderId, manualCode, saltHex);
       if (onExecuteCalldata) {
         await onExecuteCalldata(
           escrowAddress,
@@ -311,7 +301,7 @@ export function EscrowOrderCard({
               </span>
               <span className="font-semibold">
                 {tokenMeta ? (
-                  `${formatTokenAmount(order.amount, tokenMeta.decimals)} ${tokenMeta.symbol}`
+                  `${escrowService.formatTokenAmount(order.amount, tokenMeta.decimals)} ${tokenMeta.symbol}`
                 ) : (
                   <FormattedMessage
                     id="cchat.escrow.unlistedToken"
@@ -444,7 +434,7 @@ export function EscrowOrderCard({
                     onClick={() =>
                       void onExecuteCalldata(
                         escrowAddress,
-                        encodeRefundBySellerCall(orderId),
+                        escrowService.encodeRefundBySellerCall(orderId),
                         intl.formatMessage({
                           id: "cchat.escrow.actionSellerRefund",
                           defaultMessage: "Cancel and refund buyer",
@@ -472,7 +462,7 @@ export function EscrowOrderCard({
                     onClick={() =>
                       void onExecuteCalldata(
                         escrowAddress,
-                        encodeOpenDisputeCall(orderId),
+                        escrowService.encodeOpenDisputeCall(orderId),
                         intl.formatMessage({
                           id: "cchat.escrow.actionOpenDispute",
                           defaultMessage: "Open dispute",
@@ -495,7 +485,7 @@ export function EscrowOrderCard({
                   onClick={() =>
                     void onExecuteCalldata(
                       escrowAddress,
-                      encodeRefundTimeoutCall(orderId),
+                      escrowService.encodeRefundTimeoutCall(orderId),
                       intl.formatMessage({
                         id: "cchat.escrow.actionTimeoutRefund",
                         defaultMessage: "Claim expired deadline refund",
@@ -522,7 +512,7 @@ export function EscrowOrderCard({
                     onClick={() =>
                       void onExecuteCalldata(
                         escrowAddress,
-                        encodeRefundArbiterTimeoutCall(orderId),
+                        escrowService.encodeRefundArbiterTimeoutCall(orderId),
                         intl.formatMessage({
                           id: "cchat.escrow.actionArbiterTimeoutRefund",
                           defaultMessage: "Claim arbiter inactivity refund (15d)",

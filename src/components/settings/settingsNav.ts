@@ -3,7 +3,6 @@ import { createContext } from "react";
 /** A Settings screen. The root list is not one: it is the empty stack. */
 export type SettingsPageId =
   | "profile"
-  | "ultra"
   | "account"
   | "notifications"
   | "privacy"
@@ -19,7 +18,6 @@ export type SettingsPageId =
   | "storage"
   | "desktop"
   | "diagnostics"
-  | "support"
   | "about";
 
 /** Pages reached from inside another page rather than from the root list. */
@@ -36,20 +34,18 @@ export const SETTINGS_PAGE_PARENT: Partial<Record<SettingsPageId, SettingsPageId
 const SECTION_PAGE: Record<string, SettingsPageId> = {
   keys: "account",
   sync: "account",
-  standing: "account",
   danger: "account",
   muted: "blocked",
   media: "privacy",
   links: "privacy",
-  discover: "privacy",
   "spam-filter": "chat",
   "app-relays": "relays",
   uploads: "relays",
 };
 
 const PAGE_IDS = new Set<string>([
-  "profile", "ultra", "account", "notifications", "privacy", "blocked", "muted-words", "appearance", "chat",
-  "dms", "voice", "emojis", "relays", "wallet", "storage", "desktop", "diagnostics", "support", "about",
+  "profile", "account", "notifications", "privacy", "blocked", "muted-words", "appearance", "chat",
+  "dms", "voice", "emojis", "relays", "wallet", "storage", "desktop", "diagnostics", "about",
 ] satisfies SettingsPageId[]);
 
 function isPageId(id: string): id is SettingsPageId {

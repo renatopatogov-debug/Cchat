@@ -1,6 +1,7 @@
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Bell,
   Bluetooth,
   Camera,
   CheckCircle2,
@@ -8,6 +9,7 @@ import {
   KeyRound,
   QrCode,
   RefreshCw,
+  Settings,
   Settings2,
   ShieldCheck,
   Upload,
@@ -15,7 +17,8 @@ import {
   X,
 } from "lucide-react";
 import { nip19 } from "nostr-tools";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { EscrowOrderCard } from "@/components/chat/EscrowOrderCard";
 import { Button } from "@/components/ui/button";
@@ -23,38 +26,19 @@ import { Input } from "@/components/ui/input";
 import { QRCodeCanvas } from "@/components/ui/qrcode";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { toast } from "@/hooks/useToast";
-import { FormattedMessage, useIntl } from "@/i18n";
+import { common, FormattedMessage, useIntl } from "@/i18n";
+import { SettingsOverlayContext } from "@/lib/settingsOverlay";
 import {
   SUPPORTED_CHAINS,
-  canonicalOrderSeed,
-  deriveOrderSecret,
-  fetchTokenBalance,
-  formatTokenAmount,
-  getTestnetOverride,
-  isValidAddress,
-  parseAndValidateEscrowOffer,
-  parseDeliveryConfirmQr,
-  parseTokenAmount,
-  resolveActiveChainAndTokens,
-  saveTestnetOverride,
-  signEscrowOffer,
+  escrowService,
   type EscrowOfferQr,
   type Hex,
-} from "@/lib/escrowClient";
+} from "@/services/escrowService";
 import {
-  createDerivedEvmWalletFromNsec,
-  createEncryptedEvmWallet,
-  exportEncryptedWalletBackup,
-  getStoredWalletSummary,
-  restoreFromEncryptedBackup,
-  unlockEvmPrivateKey,
-  type EvmWalletSummary,
-} from "@/lib/evmWallet";
-import {
-  enqueueMeshEscrowPacket,
-  listAllMeshEscrowItems,
+  meshOutboxService,
   type QueuedMeshEscrowItem,
-} from "@/lib/meshOutbox";
+} from "@/services/meshOutboxService";
+import { walletService, type EvmWalletSummary } from "@/services/walletService";
 
 interface BarcodeDetectorLike {
   detect(source: HTMLVideoElement): Promise<Array<{ rawValue?: string }>>;
@@ -179,6 +163,8 @@ function QrCameraScanner({
 
 export function WalletPage() {
   const intl = useIntl();
+  const navigate = useNavigate();
+  const settings = useContext(SettingsOverlayContext);
   const { user } = useCurrentUser();
   const [chainId, setChainId] = useState<number>(8453);
   const [overrideVersion, setOverrideVersion] = useState(0);
@@ -191,7 +177,7 @@ export function WalletPage() {
   const [loadingBalances, setLoadingBalances] = useState(false);
 
   // Configuração rápida de Base Sepolia (Remix deploy)
-  const initialOv = useMemo(() => getTestnetOverride(), []);
+  const initialOv = useMemo(() => escrowService.getTestnetOverride(), []);
   const [testnetEscrowInput, setTestnetEscrowInput] = useState<string>(
     initialOv?.escrowAddress ?? "",
   );
@@ -222,16 +208,16 @@ export function WalletPage() {
   const { chain, tokens: chainTokens } = useMemo(
     () => {
       void overrideVersion;
-      return resolveActiveChainAndTokens(chainId);
+      return escrowService.resolveActiveChainAndTokens(chainId);
     },
     [chainId, overrideVersion],
   );
 
   const loadWalletAndQueue = useCallback(async () => {
     if (!user) return;
-    const summary = await getStoredWalletSummary(user.pubkey);
+    const summary = await walletService.getStoredSummary(user.pubkey);
     setWalletSummary(summary);
-    const items = await listAllMeshEscrowItems();
+    const items = await meshOutboxService.listAll();
     setMeshItems(items);
   }, [user]);
 
@@ -246,8 +232,12 @@ export function WalletPage() {
       const next: Record<string, string> = {};
       for (const tok of chainTokens) {
         try {
-          const raw = await fetchTokenBalance(chain.rpcUrls[0], tok.address, walletSummary.address);
-          next[tok.symbol] = formatTokenAmount(raw, tok.decimals);
+          const raw = await walletService.fetchTokenBalance(
+            chain.rpcUrls[0],
+            tok.address,
+            walletSummary.address,
+          );
+          next[tok.symbol] = escrowService.formatTokenAmount(raw, tok.decimals);
         } catch {
           next[tok.symbol] = "—";
         }
@@ -263,7 +253,10 @@ export function WalletPage() {
   }, [refreshBalances]);
 
   const handleSaveTestnetConfig = () => {
-    if (!isValidAddress(testnetEscrowInput) || !isValidAddress(testnetTokenInput)) {
+    if (
+      !escrowService.isValidAddress(testnetEscrowInput) ||
+      !escrowService.isValidAddress(testnetTokenInput)
+    ) {
       toast({
         title: intl.formatMessage({
           id: "cchat.wallet.invalidAddressTitle",
@@ -277,7 +270,7 @@ export function WalletPage() {
       });
       return;
     }
-    saveTestnetOverride({
+    escrowService.saveTestnetOverride({
       escrowAddress: testnetEscrowInput,
       mockTokenAddress: testnetTokenInput,
       mockTokenDecimals: 18,
@@ -295,8 +288,8 @@ export function WalletPage() {
     if (!user) return;
     try {
       const created = nsecInput.trim()
-        ? await createDerivedEvmWalletFromNsec(user.pubkey, nsecInput.trim(), pin)
-        : await createEncryptedEvmWallet(user.pubkey, pin);
+        ? await walletService.createDerivedFromNsec(user.pubkey, nsecInput.trim(), pin)
+        : await walletService.createEncrypted(user.pubkey, pin);
       setWalletSummary(created);
       setPin("");
       setNsecInput("");
@@ -334,7 +327,7 @@ export function WalletPage() {
   const handleExportBackup = async () => {
     if (!user) return;
     try {
-      const backup = await exportEncryptedWalletBackup(user.pubkey, pin, pin);
+      const backup = await walletService.exportEncryptedBackup(user.pubkey, pin, pin);
       await navigator.clipboard?.writeText(backup);
       toast({
         title: intl.formatMessage({
@@ -361,7 +354,12 @@ export function WalletPage() {
   const handleRestoreBackup = async () => {
     if (!user) return;
     try {
-      const restored = await restoreFromEncryptedBackup(user.pubkey, restoreJson, restorePwd, pin);
+      const restored = await walletService.restoreFromBackup(
+        user.pubkey,
+        restoreJson,
+        restorePwd,
+        pin,
+      );
       setWalletSummary(restored);
       setRestoreJson("");
       setRestorePwd("");
@@ -417,12 +415,12 @@ export function WalletPage() {
       return;
     }
     try {
-      const priv = await unlockEvmPrivateKey(user.pubkey, pin);
+      const priv = await walletService.unlockPrivateKey(user.pubkey, pin);
       try {
         const now = Math.floor(Date.now() / 1000);
         const hours = Math.max(1, Number(offerHours) || 48);
-        const minor = parseTokenAmount(offerAmount, primaryToken.decimals);
-        const signed = signEscrowOffer(
+        const minor = escrowService.parseTokenAmount(offerAmount, primaryToken.decimals);
+        const signed = escrowService.signOffer(
           {
             v: 2,
             type: "escrow-offer",
@@ -464,9 +462,9 @@ export function WalletPage() {
       const trimmed = rawText.trim();
       if (!trimmed) return;
 
-      const delivery = parseDeliveryConfirmQr(trimmed);
+      const delivery = escrowService.parseDeliveryConfirmQr(trimmed);
       if (delivery.ok) {
-        await enqueueMeshEscrowPacket({
+        await meshOutboxService.enqueue({
           kind: "confirm-delivery",
           chainId: delivery.payload.chainId,
           escrow: delivery.payload.escrow as Hex,
@@ -487,7 +485,7 @@ export function WalletPage() {
         return;
       }
 
-      const offerRes = parseAndValidateEscrowOffer(trimmed, { expectedChainId: chainId });
+      const offerRes = escrowService.parseAndValidateOffer(trimmed, { expectedChainId: chainId });
       if (offerRes.ok) {
         setValidatedOffer(offerRes.offer);
         setScanStatus(
@@ -497,16 +495,19 @@ export function WalletPage() {
               defaultMessage: "Valid offer: {amount} {symbol}",
             },
             {
-              amount: formatTokenAmount(BigInt(offerRes.offer.amount), offerRes.token.decimals),
+              amount: escrowService.formatTokenAmount(
+                BigInt(offerRes.offer.amount),
+                offerRes.token.decimals,
+              ),
               symbol: offerRes.token.symbol,
             },
           ),
         );
         if (user && pin.length >= 4) {
           try {
-            const priv = await unlockEvmPrivateKey(user.pubkey, pin);
+            const priv = await walletService.unlockPrivateKey(user.pubkey, pin);
             try {
-              const seed = canonicalOrderSeed({
+              const seed = escrowService.canonicalOrderSeed({
                 chainId: offerRes.offer.chainId,
                 escrow: offerRes.offer.escrow,
                 seller: offerRes.offer.seller,
@@ -514,7 +515,7 @@ export function WalletPage() {
                 amount: offerRes.offer.amount,
                 deliveryDeadline: offerRes.offer.deadline,
               });
-              setDerivedPreview(deriveOrderSecret(priv, seed));
+              setDerivedPreview(escrowService.deriveOrderSecret(priv, seed));
             } finally {
               priv.fill(0);
             }
@@ -539,32 +540,53 @@ export function WalletPage() {
   );
 
   return (
-    <div className="flex flex-1 flex-col min-h-0 bg-background">
-      <div className="flex-1 overflow-y-auto p-4 md:p-6 pb-8 sidebar:pb-6 space-y-6">
-        <div className="max-w-3xl mx-auto space-y-6">
-          {/* Cabeçalho */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="size-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
-                <Wallet className="size-5" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold">
-                  <FormattedMessage
-                    id="cchat.wallet.title"
-                    defaultMessage="Wallet & Deliveries (BRZ)"
-                  />
-                </h1>
-                <p className="text-xs text-muted-foreground">
-                  <FormattedMessage
-                    id="cchat.wallet.subtitle"
-                    defaultMessage="Non-custodial • On-chain escrow with delivery code • QR v2"
-                  />
-                </p>
-              </div>
-            </div>
+    <div className="flex flex-1 flex-col min-h-0 bg-background safe-area-top">
+      <header className="relative h-12 touch:h-[3.25rem] mx-gutter mt-1 sidebar:mt-3 px-2 sidebar:px-3 flex items-center gap-2 shrink-0 rounded-2xl bg-chrome">
+        <div className="size-8 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
+          <Wallet className="size-4" />
+        </div>
+        <h1 className="min-w-0 flex-1 text-sm font-semibold truncate leading-tight">
+          <FormattedMessage
+            id="cchat.wallet.title"
+            defaultMessage="Wallet & Deliveries (BRZ)"
+          />
+        </h1>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="rounded-full size-8 touch:size-10 shrink-0 sidebar:hidden"
+          aria-label={intl.formatMessage({
+            id: "cchat.nav.notifications",
+            defaultMessage: "Notifications",
+          })}
+          onClick={() => navigate("/notifications")}
+        >
+          <Bell className="size-4" />
+        </Button>
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          className="rounded-full size-8 touch:size-10 shrink-0 sidebar:hidden"
+          aria-label={intl.formatMessage(common.settings)}
+          onClick={() => settings.show()}
+        >
+          <Settings className="size-4" />
+        </Button>
+      </header>
 
-            <div className="flex gap-2">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-3 pb-8 md:p-6 sidebar:pb-6 space-y-6">
+        <div className="max-w-3xl mx-auto space-y-6">
+          {/* Subtítulo e Seletor de Rede */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <p className="text-xs text-muted-foreground">
+              <FormattedMessage
+                id="cchat.wallet.subtitle"
+                defaultMessage="Non-custodial • On-chain escrow with delivery code • QR v2"
+              />
+            </p>
+            <div className="flex flex-wrap gap-2">
               {Object.values(SUPPORTED_CHAINS).map((c) => (
                 <Button
                   key={c.chainId}

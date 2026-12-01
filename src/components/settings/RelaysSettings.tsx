@@ -85,11 +85,13 @@ export function RelaysSettings() {
   const [openRelayRow, setOpenRelayRow] = useState<RelayRow | null>(null);
   const [relayRowTouched, setRelayRowTouched] = useState(false);
   const [publishedListOpen, setPublishedListOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const relayRowOpen = (row: RelayRow) => searching || openRelayRow === row;
   const setRelayRowOpen = (row: RelayRow) => (open: boolean) => {
     setRelayRowTouched(true);
     setOpenRelayRow(open ? row : null);
   };
+  const advancedExpanded = searching || advancedOpen;
 
   // Open Messages while the account has no kind 10050, so the inbox setup inside it is in view.
   const { missing: dmInboxMissing } = useDmInboxSetup();
@@ -185,7 +187,7 @@ export function RelaysSettings() {
       <SettingsGroup
         id="app-relays"
         title={intl.formatMessage({ id: "relaysSettings.yourRelays", defaultMessage: "Your relays" })}
-        info={intl.formatMessage({ id: "relaysSettings.yourRelaysInfo", defaultMessage: "Relays are servers that store and pass along your profile, messages and lists. Armada picked these for you; change any of them here, just as at sign-up." })}
+        info={intl.formatMessage({ id: "relaysSettings.yourRelaysInfo", defaultMessage: "Relays are servers that store and pass along your profile, messages and lists. Cchat picked these for you; change any of them here, just as at sign-up." })}
       >
         {!config.useAppRelays && !(config.useUserRelays && userRelayUrls.length > 0) && (
           <SettingsRow>
@@ -207,7 +209,7 @@ export function RelaysSettings() {
             relays={config.appRelays}
             onChange={setAppRelays}
             onReset={() => setAppRelays([...APP_RELAYS])}
-            emptyText={intl.formatMessage({ id: "relaysSettings.homeEmpty", defaultMessage: "None. Add a relay, or reset to Armada's defaults." })}
+            emptyText={intl.formatMessage({ id: "relaysSettings.homeEmpty", defaultMessage: "None. Add a relay, or reset to Cchat's defaults." })}
           />
           {user && (
             <Collapsible
@@ -248,7 +250,7 @@ export function RelaysSettings() {
         <SetupListRow
           label={intl.formatMessage({ id: "relaysSettings.messages", defaultMessage: "Messages" })}
           hint={intl.formatMessage({ id: "relaysSettings.messagesHint", defaultMessage: "Other apps deliver your direct messages here." })}
-          detail={intl.formatMessage({ id: "relaysSettings.messagesDetail", defaultMessage: "Other apps deliver your direct messages here. Armada also checks your home relays." })}
+          detail={intl.formatMessage({ id: "relaysSettings.messagesDetail", defaultMessage: "Other apps deliver your direct messages here. Cchat also checks your home relays." })}
           urls={config.dmRelays}
           open={relayRowOpen("dm")}
           onOpenChange={setRelayRowOpen("dm")}
@@ -259,7 +261,7 @@ export function RelaysSettings() {
             relays={config.dmRelays}
             onChange={setDmRelays}
             onReset={() => setDmRelays(recommendedDmInbox(config))}
-            emptyText={intl.formatMessage({ id: "relaysSettings.messagesEmpty", defaultMessage: "None. Armada users can still reach you on your home relays; other apps can't." })}
+            emptyText={intl.formatMessage({ id: "relaysSettings.messagesEmpty", defaultMessage: "None. Cchat users can still reach you on your home relays; other apps can't." })}
             placeholder="wss://dm-relay.example.com"
           />
         </SetupListRow>
@@ -284,7 +286,7 @@ export function RelaysSettings() {
           hint={intl.formatMessage({ id: "relaysSettings.mediaHint", defaultMessage: "Your uploads go here. Links use the first server." })}
           detail={ownServers
             ? intl.formatMessage({ id: "relaysSettings.mediaDetail", defaultMessage: "Your uploads go here. A file is sent to every server in the list; links point at the primary one, first in the list, and the others keep a copy in case it goes away." })
-            : intl.formatMessage({ id: "relaysSettings.mediaDetailDefaults", defaultMessage: "Your uploads go here. A file is sent to every server in the list; links point at the primary one, first in the list, and the others keep a copy in case it goes away. These are Armada's servers. Changing the list makes it your own and saves it to your account." })}
+            : intl.formatMessage({ id: "relaysSettings.mediaDetailDefaults", defaultMessage: "Your uploads go here. A file is sent to every server in the list; links point at the primary one, first in the list, and the others keep a copy in case it goes away. These are Cchat's servers. Changing the list makes it your own and saves it to your account." })}
           urls={targets.servers}
           kind="blossom"
           open={relayRowOpen("blossom")}
@@ -299,93 +301,119 @@ export function RelaysSettings() {
             onReset={() => setBlossomServers([...APP_BLOSSOM_SERVERS])}
           />
         </SetupListRow>
-        <SetupListRow
-          label={intl.formatMessage({ id: "relaysSettings.communities", defaultMessage: "Communities" })}
-          hint={intl.formatMessage({ id: "relaysSettings.communitiesHint", defaultMessage: "Default relays for communities you create." })}
-          detail={intl.formatMessage({ id: "relaysSettings.communitiesDetail", defaultMessage: "Default relays for communities you create. Each community can change its own afterwards." })}
-          urls={config.communityRelays}
-          open={relayRowOpen("community")}
-          onOpenChange={setRelayRowOpen("community")}
-          padX="px-4"
-        >
-          <RelayListEditor
-            relays={config.communityRelays}
-            onChange={setCommunityRelays}
-            onReset={() => setCommunityRelays([...COMMUNITY_RELAYS])}
-            emptyText={intl.formatMessage({ id: "relaysSettings.communitiesEmpty", defaultMessage: "None. New communities use the shared Concord relays." })}
-          />
-        </SetupListRow>
-        <SetupListRow
-          label={intl.formatMessage({ id: "relaysSettings.broadcast", defaultMessage: "Broadcast" })}
-          hint={intl.formatMessage({ id: "relaysSettings.broadcastHint", defaultMessage: "Extra relays your public profile is sent to." })}
-          detail={intl.formatMessage({ id: "relaysSettings.broadcastDetail", defaultMessage: "Extra relays your public profile is sent to, so people on other Nostr apps see it. Armada never reads from them or sends messages here." })}
-          urls={config.broadcastRelays}
-          open={relayRowOpen("broadcast")}
-          onOpenChange={setRelayRowOpen("broadcast")}
-          padX="px-4"
-        >
-          <RelayListEditor
-            relays={config.broadcastRelays}
-            onChange={setBroadcastRelays}
-            onReset={() => setBroadcastRelays([...BROADCAST_RELAYS])}
-            emptyText={intl.formatMessage({ id: "relaysSettings.broadcastEmpty", defaultMessage: "None. Your public profile goes only to your home relays." })}
-          />
-        </SetupListRow>
         <SettingsRow>
           <StatusLegend />
         </SettingsRow>
       </SettingsGroup>
 
-      <SettingsGroup
-        title={intl.formatMessage({ id: "relaysSettings.advanced", defaultMessage: "Advanced" })}
-      >
-        <SettingsRow
-          label={connectTo}
-          info={userRelayUrls.length > 0
-            ? intl.formatMessage({ id: "relaysSettings.connectToInfo", defaultMessage: "Which relays Armada reads and writes your account data on: the Home list above, the relay list you published for other apps, or both." })
-            : intl.formatMessage({ id: "relaysSettings.connectToInfoUnpublished", defaultMessage: "Which relays Armada reads and writes your account data on. Publish a relay list under Home to choose it here." })}
-        >
-          <Select value={relaySources} onValueChange={setRelaySources}>
-            <SelectTrigger className="w-44 sm:w-52" aria-label={connectTo}>
-              <SelectValue placeholder={intl.formatMessage({ id: "relaysSettings.none", defaultMessage: "None" })} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="home"><FormattedMessage id="relaysSettings.homeRelays" defaultMessage="Home relays" /></SelectItem>
-              <SelectItem value="published" disabled={userRelayUrls.length === 0}>
-                <FormattedMessage id="relaysSettings.publishedList" defaultMessage="Published relay list" />
-              </SelectItem>
-              <SelectItem value="both" disabled={userRelayUrls.length === 0}>
-                <FormattedMessage id="relaysSettings.both" defaultMessage="Both" />
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </SettingsRow>
-        <SettingsRow
-          label={proofOfWork}
-          info={intl.formatMessage({ id: "relaysSettings.proofOfWorkInfo", defaultMessage: "Work this device does before sending anything, so relays that ask for it accept your posts and messages (NIP-13). Each extra bit doubles how long that takes." })}
-        >
-          <Select value={config.powDifficulty === undefined ? "default" : String(config.powDifficulty)} onValueChange={setPowChoice}>
-            <SelectTrigger className="w-44 sm:w-52" aria-label={proofOfWork}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="default">
-                <FormattedMessage
-                  id="relaysSettings.proofOfWorkDefault"
-                  defaultMessage="Default ({bits, plural, =0 {off} one {# bit} other {# bits}})"
-                  values={{ bits: defaultPowDifficulty() }}
-                />
-              </SelectItem>
-              {POW_CHOICES.map((bits) => (
-                <SelectItem key={bits} value={String(bits)}>
-                  {bits === 0
-                    ? <FormattedMessage id="relaysSettings.proofOfWorkOff" defaultMessage="Off" />
-                    : <FormattedMessage id="relaysSettings.proofOfWorkBits" defaultMessage="{bits, plural, one {# bit} other {# bits}}" values={{ bits }} />}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </SettingsRow>
+      <SettingsGroup>
+        <Collapsible open={advancedExpanded} onOpenChange={setAdvancedOpen}>
+          <CollapsibleTrigger asChild>
+            <button
+              type="button"
+              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-foreground/[0.03]"
+            >
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="text-sm font-medium leading-tight">
+                  <FormattedMessage id="relaysSettings.advanced" defaultMessage="Advanced" />
+                </div>
+                <div className="text-xs text-muted-foreground leading-snug">
+                  <FormattedMessage
+                    id="cchat.relaysSettings.advancedSummary"
+                    defaultMessage="Communities, broadcast relays, sync source and proof of work"
+                  />
+                </div>
+              </div>
+              <ChevronDown
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                  advancedExpanded && "rotate-180",
+                )}
+              />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="overflow-hidden border-t border-chrome [&>*]:border-chrome [&>*:not(:first-child)]:border-t data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up">
+            <SetupListRow
+              label={intl.formatMessage({ id: "relaysSettings.communities", defaultMessage: "Communities" })}
+              hint={intl.formatMessage({ id: "relaysSettings.communitiesHint", defaultMessage: "Default relays for communities you create." })}
+              detail={intl.formatMessage({ id: "relaysSettings.communitiesDetail", defaultMessage: "Default relays for communities you create. Each community can change its own afterwards." })}
+              urls={config.communityRelays}
+              open={relayRowOpen("community")}
+              onOpenChange={setRelayRowOpen("community")}
+              padX="px-4"
+            >
+              <RelayListEditor
+                relays={config.communityRelays}
+                onChange={setCommunityRelays}
+                onReset={() => setCommunityRelays([...COMMUNITY_RELAYS])}
+                emptyText={intl.formatMessage({ id: "relaysSettings.communitiesEmpty", defaultMessage: "None. New communities use the shared Concord relays." })}
+              />
+            </SetupListRow>
+            <SetupListRow
+              label={intl.formatMessage({ id: "relaysSettings.broadcast", defaultMessage: "Broadcast" })}
+              hint={intl.formatMessage({ id: "relaysSettings.broadcastHint", defaultMessage: "Extra relays your public profile is sent to." })}
+              detail={intl.formatMessage({ id: "relaysSettings.broadcastDetail", defaultMessage: "Extra relays your public profile is sent to, so people on other Nostr apps see it. Cchat never reads from them or sends messages here." })}
+              urls={config.broadcastRelays}
+              open={relayRowOpen("broadcast")}
+              onOpenChange={setRelayRowOpen("broadcast")}
+              padX="px-4"
+            >
+              <RelayListEditor
+                relays={config.broadcastRelays}
+                onChange={setBroadcastRelays}
+                onReset={() => setBroadcastRelays([...BROADCAST_RELAYS])}
+                emptyText={intl.formatMessage({ id: "relaysSettings.broadcastEmpty", defaultMessage: "None. Your public profile goes only to your home relays." })}
+              />
+            </SetupListRow>
+            <SettingsRow
+              label={connectTo}
+              info={userRelayUrls.length > 0
+                ? intl.formatMessage({ id: "relaysSettings.connectToInfo", defaultMessage: "Which relays Cchat reads and writes your account data on: the Home list above, the relay list you published for other apps, or both." })
+                : intl.formatMessage({ id: "relaysSettings.connectToInfoUnpublished", defaultMessage: "Which relays Cchat reads and writes your account data on. Publish a relay list under Home to choose it here." })}
+            >
+              <Select value={relaySources} onValueChange={setRelaySources}>
+                <SelectTrigger className="w-44 sm:w-52" aria-label={connectTo}>
+                  <SelectValue placeholder={intl.formatMessage({ id: "relaysSettings.none", defaultMessage: "None" })} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="home"><FormattedMessage id="relaysSettings.homeRelays" defaultMessage="Home relays" /></SelectItem>
+                  <SelectItem value="published" disabled={userRelayUrls.length === 0}>
+                    <FormattedMessage id="relaysSettings.publishedList" defaultMessage="Published relay list" />
+                  </SelectItem>
+                  <SelectItem value="both" disabled={userRelayUrls.length === 0}>
+                    <FormattedMessage id="relaysSettings.both" defaultMessage="Both" />
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </SettingsRow>
+            <SettingsRow
+              label={proofOfWork}
+              info={intl.formatMessage({ id: "relaysSettings.proofOfWorkInfo", defaultMessage: "Work this device does before sending anything, so relays that ask for it accept your posts and messages (NIP-13). Each extra bit doubles how long that takes." })}
+            >
+              <Select value={config.powDifficulty === undefined ? "default" : String(config.powDifficulty)} onValueChange={setPowChoice}>
+                <SelectTrigger className="w-44 sm:w-52" aria-label={proofOfWork}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default">
+                    <FormattedMessage
+                      id="relaysSettings.proofOfWorkDefault"
+                      defaultMessage="Default ({bits, plural, =0 {off} one {# bit} other {# bits}})"
+                      values={{ bits: defaultPowDifficulty() }}
+                    />
+                  </SelectItem>
+                  {POW_CHOICES.map((bits) => (
+                    <SelectItem key={bits} value={String(bits)}>
+                      {bits === 0
+                        ? <FormattedMessage id="relaysSettings.proofOfWorkOff" defaultMessage="Off" />
+                        : <FormattedMessage id="relaysSettings.proofOfWorkBits" defaultMessage="{bits, plural, one {# bit} other {# bits}}" values={{ bits }} />}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </SettingsRow>
+          </CollapsibleContent>
+        </Collapsible>
       </SettingsGroup>
     </>
   );

@@ -1,9 +1,10 @@
-import { ArrowDown, ArrowUp, Bitcoin, CheckCircle2, Circle, DollarSign, Loader2, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ArrowDown, ArrowUp, Bitcoin, CheckCircle2, ChevronDown, Circle, DollarSign, Loader2, Plus, RotateCcw, Trash2, Wallet } from "lucide-react";
+import { useContext, useState } from "react";
 
 import { nwcWalletPubkey } from "@/lib/walletStorage";
 import { DEFAULT_ESPLORA_APIS, readEsploraApis, writeEsploraApis } from "@/lib/esploraStorage";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { PillTabs, type PillTab } from "@/components/ui/pill-tabs";
 import { Switch } from "@/components/ui/switch";
@@ -15,13 +16,15 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { PaymentMethodIcon } from "@/components/PaymentMethodIcon";
-import { InfoTip, SettingsRow } from "@/components/settings/SettingsSection";
+import { InfoTip, SettingsGroup, SettingsRow } from "@/components/settings/SettingsSection";
+import { SettingsSearchingContext } from "@/components/settings/settingsNav";
 import { PAYMENT_METHOD_LIST, type PaymentTargetType } from "@/lib/paymentTargets";
 import { useAppContext } from "@/hooks/useAppContext";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useToast } from "@/hooks/useToast";
 import { useWallet } from "@/hooks/useWallet";
-import { common, FormattedMessage, t, useIntl } from "@/i18n";
+import { FormattedMessage, common, t, useIntl } from "@/i18n";
+import { cn } from "@/lib/utils";
 
 import type { CurrencyDisplay } from "@/contexts/AppContext";
 
@@ -40,6 +43,7 @@ export function WalletSettings() {
   const { config, updateConfig } = useAppContext();
   const { toast } = useToast();
   const { user } = useCurrentUser();
+  const searching = useContext(SettingsSearchingContext);
 
   const [uri, setUri] = useState("");
   const [alias, setAlias] = useState("");
@@ -47,6 +51,8 @@ export function WalletSettings() {
 
   const [esploraUrls, setEsploraUrls] = useState<string[]>(() => readEsploraApis(user?.pubkey));
   const [newEsplora, setNewEsplora] = useState("");
+  const [explorersOpen, setExplorersOpen] = useState(false);
+  const showExplorers = searching || explorersOpen;
 
   const saveEsplora = (urls: string[]) => {
     const normalized = urls.map((u) => u.replace(/\/+$/, ""));
@@ -103,9 +109,28 @@ export function WalletSettings() {
 
   return (
     <>
+      <SettingsGroup
+        id="wallet"
+        title={intl.formatMessage({ id: "cchat.walletSettings.baseTitle", defaultMessage: "Base & BRZ Wallet" })}
+      >
+        <SettingsRow
+          icon={Wallet}
+          tone="primary"
+          label={intl.formatMessage({ id: "cchat.walletSettings.baseLabel", defaultMessage: "Wallet & Escrow (BRZ)" })}
+          description={intl.formatMessage({
+            id: "cchat.walletSettings.baseDesc",
+            defaultMessage: "Non-custodial EVM wallet on Base and Base Sepolia for BRZ, USDC, ETH and delivery escrow.",
+          })}
+          to="/wallet"
+        />
+      </SettingsGroup>
+
+      <SettingsGroup
+        title={intl.formatMessage({ id: "cchat.walletSettings.lightningTitle", defaultMessage: "Lightning & Zaps (NWC)" })}
+      >
       <SettingsRow
-        label={intl.formatMessage({ id: "walletSettings.enable", defaultMessage: "Enable zaps & wallet" })}
-        description={intl.formatMessage({ id: "walletSettings.enableDescription", defaultMessage: "Show zap buttons, the wallet dialog, and wallet settings. Synced across devices." })}
+        label={intl.formatMessage({ id: "walletSettings.enable", defaultMessage: "Enable Lightning zaps" })}
+        description={intl.formatMessage({ id: "walletSettings.enableDescription", defaultMessage: "Show zap buttons and NWC / WebLN settings across chats. Separate from your Base / BRZ wallet." })}
       >
         <Switch
           checked={config.zapsEnabled}
@@ -245,55 +270,82 @@ export function WalletSettings() {
       </SettingsRow>
 
       <SettingsRow>
-        <div className="space-y-2">
-          <div className="text-sm font-medium">
-            <FormattedMessage id="walletSettings.explorers" defaultMessage="Bitcoin explorers (Esplora)" />
-            <InfoTip label={intl.formatMessage({ id: "walletSettings.aboutExplorers", defaultMessage: "About Bitcoin explorers" })} className="-my-1 ml-1">
-              <FormattedMessage
-                id="walletSettings.explorersInfo"
-                defaultMessage="Blockchain data sources for on-chain zaps (UTXOs, fees, broadcast). Tried in order; the first that responds is used. Stays on this device only."
-              />
-            </InfoTip>
-          </div>
-          <div className="space-y-1">
-            {esploraUrls.map((url, i) => (
-              <div key={url} className="flex items-center gap-1.5">
-                <span className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground w-16 shrink-0">
-                  {i === 0
-                    ? <FormattedMessage id="walletSettings.primary" defaultMessage="Primary" />
-                    : <FormattedMessage id="walletSettings.fallback" defaultMessage="Fallback {index}" values={{ index: i }} />}
-                </span>
-                <span className="text-xs font-mono truncate flex-1">{url}</span>
-                <Button variant="ghost" size="icon" className="size-7 touch:size-11" onClick={() => handleMoveEsplora(i, -1)} disabled={i === 0} title={intl.formatMessage({ id: "walletSettings.moveUp", defaultMessage: "Move up" })}>
-                  <ArrowUp className="size-3.5" />
-                </Button>
-                <Button variant="ghost" size="icon" className="size-7 touch:size-11" onClick={() => handleMoveEsplora(i, 1)} disabled={i === esploraUrls.length - 1} title={intl.formatMessage({ id: "walletSettings.moveDown", defaultMessage: "Move down" })}>
-                  <ArrowDown className="size-3.5" />
-                </Button>
-                <Button variant="ghost" size="icon" className="size-7 touch:size-11" onClick={() => handleRemoveEsplora(i)} disabled={esploraUrls.length <= 1} title={intl.formatMessage(common.remove)}>
-                  <Trash2 className="size-3.5 text-destructive" />
-                </Button>
+        <Collapsible open={showExplorers} onOpenChange={setExplorersOpen}>
+          <CollapsibleTrigger asChild>
+            <button type="button" className="flex w-full items-center justify-between gap-2 text-left">
+              <div className="min-w-0">
+                <div className="text-sm font-medium">
+                  <FormattedMessage id="walletSettings.explorers" defaultMessage="Bitcoin explorers (Esplora)" />
+                </div>
+                <div className="text-xs text-muted-foreground">
+                  <FormattedMessage
+                    id="cchat.walletSettings.explorersHint"
+                    defaultMessage="Advanced endpoints for on-chain Bitcoin zaps only."
+                  />
+                </div>
               </div>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            <Input
-              value={newEsplora}
-              onChange={(e) => setNewEsplora(e.target.value)}
-              placeholder="https://mempool.space/api"
-              className="flex-1"
-            />
-            <Button variant="secondary" size="sm" onClick={handleAddEsplora} disabled={!newEsplora.trim()}>
-              <Plus className="size-4" /> <FormattedMessage {...common.add} />
+              <ChevronDown
+                className={cn(
+                  "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                  showExplorers && "rotate-180",
+                )}
+              />
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="overflow-hidden pt-3 space-y-2 data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up">
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <InfoTip label={intl.formatMessage({ id: "walletSettings.aboutExplorers", defaultMessage: "About Bitcoin explorers" })} className="-my-1">
+                <FormattedMessage
+                  id="walletSettings.explorersInfo"
+                  defaultMessage="Blockchain data sources for on-chain zaps (UTXOs, fees, broadcast). Tried in order; the first that responds is used. Stays on this device only."
+                />
+              </InfoTip>
+              <FormattedMessage
+                id="cchat.walletSettings.explorersInlineInfo"
+                defaultMessage="Tried in order; stored on this device only."
+              />
+            </div>
+            <div className="space-y-1">
+              {esploraUrls.map((url, i) => (
+                <div key={url} className="flex items-center gap-1.5">
+                  <span className="text-3xs font-semibold uppercase tracking-wide text-muted-foreground w-16 shrink-0">
+                    {i === 0
+                      ? <FormattedMessage id="walletSettings.primary" defaultMessage="Primary" />
+                      : <FormattedMessage id="walletSettings.fallback" defaultMessage="Fallback {index}" values={{ index: i }} />}
+                  </span>
+                  <span className="text-xs font-mono truncate flex-1">{url}</span>
+                  <Button variant="ghost" size="icon" className="size-7 touch:size-11" onClick={() => handleMoveEsplora(i, -1)} disabled={i === 0} title={intl.formatMessage({ id: "walletSettings.moveUp", defaultMessage: "Move up" })}>
+                    <ArrowUp className="size-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="size-7 touch:size-11" onClick={() => handleMoveEsplora(i, 1)} disabled={i === esploraUrls.length - 1} title={intl.formatMessage({ id: "walletSettings.moveDown", defaultMessage: "Move down" })}>
+                    <ArrowDown className="size-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="size-7 touch:size-11" onClick={() => handleRemoveEsplora(i)} disabled={esploraUrls.length <= 1} title={intl.formatMessage(common.remove)}>
+                    <Trash2 className="size-3.5 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <Input
+                value={newEsplora}
+                onChange={(e) => setNewEsplora(e.target.value)}
+                placeholder="https://mempool.space/api"
+                className="flex-1"
+              />
+              <Button variant="secondary" size="sm" onClick={handleAddEsplora} disabled={!newEsplora.trim()}>
+                <Plus className="size-4" /> <FormattedMessage {...common.add} />
+              </Button>
+            </div>
+            <Button variant="ghost" size="sm" onClick={handleResetEsplora} className="text-xs">
+              <RotateCcw className="size-3.5" /> <FormattedMessage id="walletSettings.restoreDefaults" defaultMessage="Restore defaults" />
             </Button>
-          </div>
-          <Button variant="ghost" size="sm" onClick={handleResetEsplora} className="text-xs">
-            <RotateCcw className="size-3.5" /> <FormattedMessage id="walletSettings.restoreDefaults" defaultMessage="Restore defaults" />
-          </Button>
-        </div>
+          </CollapsibleContent>
+        </Collapsible>
       </SettingsRow>
         </>
       )}
+      </SettingsGroup>
     </>
   );
 }

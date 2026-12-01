@@ -98,9 +98,6 @@ export function routeParamToRelay(param: string): string | undefined {
 
 export const APP_NAME: string = config("APP_NAME") || "Cchat";
 
-/** Where users reach the developers, including to report inappropriate activity (App Store 1.2). */
-export const SUPPORT_EMAIL = "support@soapbox.pub";
-
 /**
  * Fork identifier namespacing the NIP-78 settings `d` tags (see
  * `lib/settingsDocs.ts`). Unlike cosmetic {@link APP_NAME}, changing it moves

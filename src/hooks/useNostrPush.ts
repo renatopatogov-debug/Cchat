@@ -506,7 +506,7 @@ export function useNostrPush(): UsePushNotificationsReturn {
     }).catch((err) => {
       if (cancelled) return;
       console.warn("[push] generating the push identity failed:", err);
-      setError("Armada couldn't prepare background notifications in this browser.");
+      setError("Cchat couldn't prepare background notifications in this browser.");
     });
     return () => {
       cancelled = true;
@@ -597,7 +597,7 @@ export function useNostrPush(): UsePushNotificationsReturn {
       console.warn("[push] preparation failed:", err);
       preparedRef.current = undefined;
       setReady(false);
-      setError("Armada couldn't prepare background notifications. Check your connection and try again.");
+      setError("Cchat couldn't prepare background notifications. Check your connection and try again.");
     });
 
     return () => {
@@ -755,7 +755,7 @@ export function useNostrPush(): UsePushNotificationsReturn {
           retry.current += 1;
           timer = setTimeout(() => setNonce((n) => n + 1), delay);
         } else {
-          setError("Armada couldn't refresh background notifications. Check your connection and retry.");
+          setError("Cchat couldn't refresh background notifications. Check your connection and retry.");
         }
       }
     })();
@@ -864,7 +864,7 @@ export function useNostrPush(): UsePushNotificationsReturn {
         // effect finishes the job.
         if (subscription) setPermission("granted");
         setEnabled(false);
-        setError("Armada is still restoring your notification settings. Background notifications will finish enabling automatically.");
+        setError("Cchat is still restoring your notification settings. Background notifications will finish enabling automatically.");
       }
     } catch (err) {
       if (napp && isUserRejection(err)) {
@@ -880,7 +880,7 @@ export function useNostrPush(): UsePushNotificationsReturn {
       setPermission(nextPermission);
       if (nextPermission !== "denied") {
         console.warn("[push] enable failed:", err);
-        setError("Armada couldn't enable background notifications. Check your connection and retry.");
+        setError("Cchat couldn't enable background notifications. Check your connection and retry.");
       }
     } finally {
       setBusy(false);

@@ -386,7 +386,7 @@ describe("a change to who can read a channel", () => {
     staff();
     expect(screen.getByRole("dialog", { name: "Review changes" })).toHaveTextContent("Loses access · 1");
     expect(review().getByText("Had it through Mods")).toBeInTheDocument();
-    expect(review().getByText(/Keep Armada open/)).toBeInTheDocument();
+    expect(review().getByText(/Keep Cchat open/)).toBeInTheDocument();
     expect(env.applyRules).not.toHaveBeenCalled();
   });
 

@@ -1,4 +1,4 @@
-import { AtSign, Bell, CheckCheck, MailPlus } from "lucide-react";
+import { ArrowLeft, AtSign, Bell, CheckCheck, MailPlus } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -12,7 +12,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { PillTabs, type PillTab } from "@/components/ui/pill-tabs";
 import { useAuthor } from "@/hooks/useAuthor";
-import { FormattedMessage, defineMessages, useIntl } from "@/i18n";
+import { useBackOrHome } from "@/hooks/useBackOrHome";
+import { common, FormattedMessage, defineMessages, useIntl } from "@/i18n";
 import { useNip29Servers } from "@/hooks/useNip29Servers";
 import {
   channelReadKey,
@@ -235,6 +236,7 @@ function NotificationRow({ item, onOpen }: { item: CenterItem; onOpen: (item: Ce
 export function NotificationsPage() {
   const intl = useIntl();
   const navigate = useNavigate();
+  const back = useBackOrHome();
   const { markRead } = useReadState();
   const servers = useNip29Servers();
   const communities = useLiveCommunities();
@@ -307,7 +309,17 @@ export function NotificationsPage() {
       ))}
 
       <div className="mx-auto flex w-full max-w-3xl flex-1 min-h-0 flex-col px-2 sm:px-4">
-        <header className="relative mt-1 sidebar:mt-3 flex h-12 touch:h-[3.25rem] shrink-0 items-center gap-2 px-3 rounded-2xl bg-chrome">
+        <header className="relative mt-1 sidebar:mt-3 flex h-12 touch:h-[3.25rem] shrink-0 items-center gap-2 px-2 sidebar:px-3 rounded-2xl bg-chrome">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-9 shrink-0 sidebar:hidden"
+            aria-label={intl.formatMessage(common.back)}
+            onClick={back}
+          >
+            <ArrowLeft className="size-5" />
+          </Button>
           <Bell className="size-5 shrink-0 text-muted-foreground" />
           <h1 className="min-w-0 truncate font-semibold">
             <FormattedMessage id="notificationsPage.title" defaultMessage="Notifications" />

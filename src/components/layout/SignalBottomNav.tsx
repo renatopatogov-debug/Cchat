@@ -12,9 +12,11 @@ import { cn } from "@/lib/utils";
  */
 export function SignalBottomNav({
   unreadCount = 0,
+  hasUnread = false,
   className,
 }: {
   unreadCount?: number;
+  hasUnread?: boolean;
   className?: string;
 }) {
   const intl = useIntl();
@@ -27,6 +29,7 @@ export function SignalBottomNav({
       icon: MessageCircle,
       active: pathname.startsWith("/dm") || pathname.startsWith("/mesh"),
       badge: unreadCount > 0 ? unreadCount : undefined,
+      dot: unreadCount <= 0 && hasUnread,
     },
     {
       to: "/wallet",
@@ -51,7 +54,7 @@ export function SignalBottomNav({
     <nav
       aria-label={intl.formatMessage({ id: "cchat.nav.bottomAria", defaultMessage: "Main navigation" })}
       className={cn(
-        "sidebar:hidden shrink-0 border-t border-border bg-background/95 backdrop-blur px-3 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+0.45rem)] flex items-center justify-around z-30",
+        "sidebar:hidden shrink-0 border-t border-border bg-background/95 backdrop-blur px-3 pt-1.5 pb-[calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px))+0.45rem)] flex items-center justify-around z-30",
         className,
       )}
     >
@@ -75,11 +78,16 @@ export function SignalBottomNav({
               <Icon className="size-5" />
             </span>
             <span className="text-[11px] leading-tight">{item.label}</span>
-            {item.badge !== undefined && (
+            {item.badge !== undefined ? (
               <span className="absolute top-0.5 right-3 min-w-4 h-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-bold flex items-center justify-center">
                 {item.badge > 99 ? "99+" : item.badge}
               </span>
-            )}
+            ) : item.dot ? (
+              <span
+                aria-hidden
+                className="absolute top-1 right-4 size-2 rounded-full bg-primary"
+              />
+            ) : null}
           </NavLink>
         );
       })}

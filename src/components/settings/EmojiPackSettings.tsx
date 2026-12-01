@@ -1,6 +1,5 @@
 import { Loader2, Pencil, Plus, Smile, Trash2 } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { Link } from "react-router-dom";
 
 import { CustomEmojiImg } from "@/components/chat/CustomEmoji";
 import { SettingsRow } from "@/components/settings/SettingsSection";
@@ -95,14 +94,7 @@ export function EmojiPackSettings() {
             <p className="text-sm text-muted-foreground">
               <FormattedMessage
                 id="emojiPackSettings.empty"
-                defaultMessage="No emoji packs yet. Browse and add packs in <link>Discover</link>, or create your own."
-                values={{
-                  link: (chunks) => (
-                    <Link to="/discover?tab=emojis" className="text-primary hover:underline">
-                      {chunks}
-                    </Link>
-                  ),
-                }}
+                defaultMessage="No emoji packs yet. Create your own pack or add one to get started."
               />
             </p>
           </SettingsRow>

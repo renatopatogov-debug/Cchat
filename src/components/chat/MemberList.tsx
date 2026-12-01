@@ -5,7 +5,6 @@ import { memo, useCallback, useContext, useMemo, useRef, useState } from "react"
 import { BoostersContext } from "@/components/chat/boostersContext";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { BotPill } from "@/components/BotPill";
-import { UltraPill } from "@/components/UltraPill";
 import { DeferredRow } from "@/components/DeferredRow";
 import { ProfilePreviewCard } from "@/components/chat/ProfilePreviewCard";
 import { StatusDialog } from "@/components/dialogs/StatusDialog";
@@ -51,7 +50,6 @@ import { requestMention } from "@/hooks/useMentionBus";
 import { toast } from "@/hooks/useToast";
 import { getAvatarShape } from "@/lib/avatarShape";
 import { tryNpubEncode } from "@/lib/safeNip19";
-import { useFrameCss, nameStyleCss, readUltra, ULTRA_LIST_NAME_CLASS } from "@/lib/ultra";
 import { cn } from "@/lib/utils";
 import { writeClipboardText } from "@/lib/clipboard";
 import { FormattedMessage, t, useIntl } from "@/i18n";
@@ -184,8 +182,6 @@ const MemberRow = memo(function MemberRow({
   const intl = useIntl();
   const author = useAuthor(pubkey);
   const metadata = author.data?.metadata;
-  const ultra = useMemo(() => readUltra(metadata), [metadata]);
-  const frameStyle = useFrameCss(ultra?.frame);
   const { displayName, color } = useScopedIdentity(pubkey, metadata);
   const status = useUserStatus(pubkey).data?.status;
   const rawMusicStatus = useUserStatus(pubkey, "music").data?.status;
@@ -281,7 +277,7 @@ const MemberRow = memo(function MemberRow({
     <ContextMenuTrigger className="block">
     <div className="member-row gutter-tick group flex items-center gap-2.5 pl-3 pr-2 py-2 rounded-2xl transition-colors hover:bg-accent/50 hover:text-foreground">
       <ProfilePreviewCard pubkey={pubkey}>
-        <button type="button" className="relative shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" style={frameStyle}>
+        <button type="button" className="relative shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <Avatar shape={getAvatarShape(metadata)} className="size-8 cursor-pointer transition-opacity hover:opacity-90">
             <AvatarImage src={metadata?.picture} imeta={author.data?.imeta?.picture} alt={displayName} />
             <AvatarFallback className="bg-primary/20 text-primary text-3xs">
@@ -307,8 +303,8 @@ const MemberRow = memo(function MemberRow({
           className="min-w-0 flex-1 text-left focus:outline-none"
         >
           <span
-            className={cn("block text-sm truncate", !color && ultra?.name && ULTRA_LIST_NAME_CLASS)}
-            style={color ? { color } : nameStyleCss(ultra?.name)}
+            className="block text-sm truncate"
+            style={color ? { color } : undefined}
           >
             <DisplayName pubkey={pubkey} name={displayName} />
             {boosting && (
@@ -395,7 +391,6 @@ const MemberRow = memo(function MemberRow({
         </span>
       ) : null}
       <BotPill metadata={metadata} labelClassName="member-pill-label" />
-      {ultra && <UltraPill force labelClassName="member-pill-label" />}
       <MemberMenuButton
         label={intl.formatMessage({ id: "memberList.manage", defaultMessage: "Manage {name}" }, { name: displayName })}
         renderItems={() => renderMenuItems({

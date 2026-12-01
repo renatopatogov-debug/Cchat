@@ -5,10 +5,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
-  Gem,
   HardDrive,
   Info,
-  LifeBuoy,
   MessageSquare,
   MessageSquareLock,
   Mic,
@@ -31,7 +29,7 @@ import { useLocation } from "react-router-dom";
 import { ChatSearchBar } from "@/components/chat/ChatSearchBar";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import { ProfileSettings } from "@/components/ProfileSettings";
-import { AboutSettings, SupportSettings } from "@/components/settings/AboutSettings";
+import { AboutSettings } from "@/components/settings/AboutSettings";
 import { AccountSettings } from "@/components/settings/AccountSettings";
 import { ChatSettings } from "@/components/settings/ChatSettings";
 import { DesktopSettings } from "@/components/settings/DesktopSettings";
@@ -64,7 +62,6 @@ import {
 } from "@/components/settings/settingsNav";
 import { useSettingsFilter } from "@/components/settings/settingsSearch";
 import { StorageSettings } from "@/components/settings/StorageSettings";
-import { UltraSettings } from "@/components/settings/UltraSettings";
 import { VoiceSettings } from "@/components/settings/VoiceSettings";
 import { WalletSettings } from "@/components/settings/WalletSettings";
 import { ThemeSelector } from "@/components/ThemeSelector";
@@ -75,7 +72,6 @@ import { useAuthor } from "@/hooks/useAuthor";
 import { useBackOrHome } from "@/hooks/useBackOrHome";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useInstallPrompt } from "@/hooks/useInstallPrompt";
-import { useMyUltra } from "@/hooks/useUltra";
 import { common, useIntl } from "@/i18n";
 import { appVersionLabel } from "@/lib/appVersion";
 import { getAvatarShape } from "@/lib/avatarShape";
@@ -102,7 +98,6 @@ const WIDE_PX = 860;
 function useSettingsPages(): { pages: Partial<Record<SettingsPageId, PageDef>>; groups: SettingsPageId[][] } {
   const { user } = useCurrentUser();
   const intl = useIntl();
-  const ultra = !!useMyUltra().ultra;
   return useMemo(() => {
     const profiling = import.meta.env.VITE_PROFILE === "1";
     const pages: Partial<Record<SettingsPageId, PageDef>> = {
@@ -111,7 +106,7 @@ function useSettingsPages(): { pages: Partial<Record<SettingsPageId, PageDef>>; 
         icon: UserCircle,
         tone: "primary",
         summary: user
-          ? intl.formatMessage({ id: "settingsPage.account.summary", defaultMessage: "Keys, sync and account standing" })
+          ? intl.formatMessage({ id: "settingsPage.account.summary", defaultMessage: "Keys and sync" })
           : intl.formatMessage({ id: "settingsPage.account.summaryLoggedOut", defaultMessage: "Log in or create an account" }),
         render: () => <AccountSettings />,
       },
@@ -128,7 +123,7 @@ function useSettingsPages(): { pages: Partial<Record<SettingsPageId, PageDef>>; 
         tone: "accent2",
         summary: user
           ? intl.formatMessage({ id: "settingsPage.privacy.summary", defaultMessage: "Blocking, muted words and media" })
-          : intl.formatMessage({ id: "settingsPage.privacy.summaryLoggedOut", defaultMessage: "Media, links and Discover" }),
+          : intl.formatMessage({ id: "settingsPage.privacy.summaryLoggedOut", defaultMessage: "Media and links" }),
         render: () => <PrivacySettings />,
       },
       appearance: {
@@ -181,15 +176,8 @@ function useSettingsPages(): { pages: Partial<Record<SettingsPageId, PageDef>>; 
         summary: intl.formatMessage({ id: "settingsPage.relays.summary", defaultMessage: "Where your account and uploads live" }),
         render: () => <RelaysSettings />,
       },
-      support: {
-        title: intl.formatMessage({ id: "settingsPage.support.title", defaultMessage: "Help & support" }),
-        icon: LifeBuoy,
-        tone: "success",
-        summary: intl.formatMessage({ id: "settingsPage.support.summary", defaultMessage: "Safety guide and contact" }),
-        render: () => <SupportSettings />,
-      },
       about: {
-        title: intl.formatMessage({ id: "settingsPage.about.title", defaultMessage: "About Armada" }),
+        title: intl.formatMessage({ id: "settingsPage.about.title", defaultMessage: "About Cchat" }),
         icon: Info,
         tone: "muted",
         summary: appVersionLabel(),
@@ -197,15 +185,6 @@ function useSettingsPages(): { pages: Partial<Record<SettingsPageId, PageDef>>; 
       },
     };
     if (user) {
-      pages.ultra = {
-        title: "Armada Ultra",
-        icon: Gem,
-        tone: "accent2",
-        summary: ultra
-          ? intl.formatMessage({ id: "settingsPage.ultra.summaryActive", defaultMessage: "Active. Thanks for being Ultra" })
-          : intl.formatMessage({ id: "settingsPage.ultra.summary", defaultMessage: "Premium, for $0.00" }),
-        render: () => <UltraSettings />,
-      };
       pages.profile = {
         title: intl.formatMessage({ id: "settingsPage.profile.title", defaultMessage: "Profile" }),
         icon: UserRound,
@@ -225,7 +204,7 @@ function useSettingsPages(): { pages: Partial<Record<SettingsPageId, PageDef>>; 
         render: () => (
           <SettingsGroup
             id="muted"
-            footer={intl.formatMessage({ id: "settingsPage.blocked.footer", defaultMessage: "Hidden everywhere in Armada. They are never told." })}
+            footer={intl.formatMessage({ id: "settingsPage.blocked.footer", defaultMessage: "Hidden everywhere in Cchat. They are never told." })}
           >
             <MutedPeopleSettings />
           </SettingsGroup>
@@ -258,17 +237,13 @@ function useSettingsPages(): { pages: Partial<Record<SettingsPageId, PageDef>>; 
           </SettingsGroup>
         ),
       };
-      // Reachable even with zaps off, since its enable toggle lives inside.
+      // Reachable even with zaps off, since the Base/BRZ link and toggle live inside.
       if (!isIosApp()) pages.wallet = {
         title: intl.formatMessage({ id: "settingsPage.wallet.title", defaultMessage: "Wallet" }),
         icon: Zap,
         tone: "warning",
-        summary: intl.formatMessage({ id: "settingsPage.wallet.summary", defaultMessage: "Lightning wallet and zaps" }),
-        render: () => (
-          <SettingsGroup id="wallet">
-            <WalletSettings />
-          </SettingsGroup>
-        ),
+        summary: intl.formatMessage({ id: "settingsPage.wallet.summary", defaultMessage: "Base / BRZ wallet shortcut and Lightning zaps" }),
+        render: () => <WalletSettings />,
       };
     }
     pages.storage = {
@@ -307,14 +282,13 @@ function useSettingsPages(): { pages: Partial<Record<SettingsPageId, PageDef>>; 
       };
     }
     const groups: SettingsPageId[][] = [
-      ["ultra"],
       ["account", "notifications", "privacy"],
       ["appearance", "chat", "dms", "voice", "emojis"],
       ["relays", "wallet", "storage", "desktop", "diagnostics"],
-      ["support", "about"],
+      ["about"],
     ];
     return { pages, groups: groups.map((ids) => ids.filter((id) => pages[id])).filter((ids) => ids.length > 0) };
-  }, [user, intl, ultra]);
+  }, [user, intl]);
 }
 
 /** The root list's identity card: the account at a glance, opening Profile (or Account when logged out). */
@@ -398,7 +372,7 @@ function RootList({
             <SettingsRow
               icon={Download}
               tone="primary"
-              label={intl.formatMessage({ id: "settingsPage.install.label", defaultMessage: "Install Armada" })}
+              label={intl.formatMessage({ id: "settingsPage.install.label", defaultMessage: "Install Cchat" })}
               description={compact ? undefined : needsManualInstall
                 ? intl.formatMessage({ id: "settingsPage.install.manual", defaultMessage: "Add to your Home Screen from Safari." })
                 : intl.formatMessage({
@@ -408,7 +382,7 @@ function RootList({
               info={needsManualInstall
                 ? intl.formatMessage({
                   id: "settingsPage.install.manualInfo",
-                  defaultMessage: "In Safari, tap Share → Add to Home Screen, keep Open as Web App on, then launch Armada from its new icon.",
+                  defaultMessage: "In Safari, tap Share → Add to Home Screen, keep Open as Web App on, then launch Cchat from its new icon.",
                 })
                 : undefined}
               onClick={canInstall ? () => install() : undefined}
@@ -443,17 +417,7 @@ function RootList({
           })}
         </div>
       ))}
-      {!compact && (
-        <div className="pt-2 pb-2">
-          <div className="flex w-full items-center gap-2 px-6">
-            <div className="h-px flex-1 bg-gradient-to-r from-transparent via-primary/20 to-primary/30" />
-            <svg width="22" height="22" viewBox="0 0 128 128" fill="none" aria-hidden className="text-primary/30 shrink-0">
-              <path d="M64 4.225l-39.97 88.5h17.13l2.31-5.2 2.76-6.22-2.22-1.43-1.42-12.84h9.99l4.89-11.01L64 41.335l11.42 25.7h9.99l-1.43 12.84-2.22 1.43 2.77 6.22 2.31 5.2h17.13z" fill="currentColor" />
-            </svg>
-            <div className="h-px flex-1 bg-gradient-to-l from-transparent via-primary/20 to-primary/30" />
-          </div>
-        </div>
-      )}
+      {!compact && <div className="pt-2 pb-2" />}
     </nav>
   );
 }

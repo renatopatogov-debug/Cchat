@@ -1,4 +1,4 @@
-import { Plus, Settings, Users } from "lucide-react";
+import { Bell, Plus, Settings, Users } from "lucide-react";
 import { useContext } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -19,7 +19,7 @@ export function CommunitiesHubPage() {
 
   return (
     <div className="flex flex-1 flex-col min-h-0 bg-background">
-      <header className="px-4 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-3 border-b border-border flex items-center justify-between shrink-0">
+      <header className="px-4 pt-[calc(0.75rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] pb-3 border-b border-border flex items-center justify-between shrink-0">
         <div>
           <h1 className="text-lg font-bold tracking-tight">
             <FormattedMessage id="cchat.groups.title" defaultMessage="Groups" />
@@ -44,6 +44,19 @@ export function CommunitiesHubPage() {
             onClick={() => navigate("/create")}
           >
             <Plus className="size-5" />
+          </Button>
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="rounded-full sidebar:hidden"
+            aria-label={intl.formatMessage({
+              id: "cchat.nav.notifications",
+              defaultMessage: "Notifications",
+            })}
+            onClick={() => navigate("/notifications")}
+          >
+            <Bell className="size-5" />
           </Button>
           <Button
             type="button"

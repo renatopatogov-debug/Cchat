@@ -48,7 +48,7 @@
     <string name="notif_connected">Connected for instant notifications</string>
 
     <string name="channel_service_name">Background connection</string>
-    <string name="channel_service_description">Keeps Armada connected for instant notifications</string>
+    <string name="channel_service_description">Keeps Cchat connected for instant notifications</string>
     <string name="channel_messages_name">Notifications</string>
     <string name="channel_messages_description">Mentions, replies, reactions and direct messages</string>
     <string name="channel_calls_name">Incoming calls</string>

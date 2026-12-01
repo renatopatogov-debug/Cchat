@@ -1,7 +1,6 @@
-import { LifeBuoy, SpellCheck, UserX } from "lucide-react";
+import { SpellCheck, UserX } from "lucide-react";
 import { useContext } from "react";
 
-import { DiscoverCurationSettings } from "@/components/settings/DiscoverCurationSettings";
 import { MediaPrivacySettings } from "@/components/settings/MediaPrivacySettings";
 import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsSection";
 import { SettingsNavContext } from "@/components/settings/settingsNav";
@@ -25,7 +24,7 @@ export function PrivacySettings() {
       {user && (
         <SettingsGroup
           title={intl.formatMessage({ id: "privacySettings.blocking", defaultMessage: "Blocking" })}
-          info={intl.formatMessage({ id: "privacySettings.blockingInfo", defaultMessage: "Blocked people and muted words are hidden everywhere in Armada. Only you see these lists, and nobody is told." })}
+          info={intl.formatMessage({ id: "privacySettings.blockingInfo", defaultMessage: "Blocked people and muted words are hidden everywhere in Cchat. Only you see these lists, and nobody is told." })}
         >
           {/* The only place to unblock: blocked people appear in no other list. */}
           <SettingsRow
@@ -62,30 +61,6 @@ export function PrivacySettings() {
               updateConfig((current) => ({ ...current, stripTrackingParams }))}
           />
         </SettingsRow>
-      </SettingsGroup>
-
-      <SettingsGroup id="discover" title={intl.formatMessage({ id: "privacySettings.discover", defaultMessage: "Discover" })}>
-        <SettingsRow
-          label={intl.formatMessage({ id: "privacySettings.showDiscover", defaultMessage: "Show Discover button" })}
-          description={intl.formatMessage({ id: "privacySettings.showDiscoverDescription", defaultMessage: "Show the compass in the server list. Off, Discover stays out of the way." })}
-        >
-          <Switch
-            checked={config.showDiscover}
-            onCheckedChange={(showDiscover) =>
-              updateConfig((current) => ({ ...current, showDiscover }))}
-          />
-        </SettingsRow>
-        <DiscoverCurationSettings />
-      </SettingsGroup>
-
-      <SettingsGroup>
-        <SettingsRow
-          icon={LifeBuoy}
-          tone="success"
-          label={intl.formatMessage({ id: "privacySettings.helpSafety", defaultMessage: "Help & safety" })}
-          description={intl.formatMessage({ id: "privacySettings.helpSafetyDescription", defaultMessage: "Blocking, hiding, muted words, reporting and getting help." })}
-          to="/support"
-        />
       </SettingsGroup>
     </>
   );

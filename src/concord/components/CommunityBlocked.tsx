@@ -14,7 +14,7 @@ export function CommunityBlocked() {
         <ShieldOff className="size-7" />
       </div>
       <h1 className="text-lg font-bold tracking-tight text-foreground max-w-md">
-        <FormattedMessage id="communityBlocked.title" defaultMessage="This community is unavailable in Armada" />
+        <FormattedMessage id="communityBlocked.title" defaultMessage="This community is unavailable in Cchat" />
       </h1>
       <Button asChild variant="secondary" className="rounded-full">
         <Link to="/communities">

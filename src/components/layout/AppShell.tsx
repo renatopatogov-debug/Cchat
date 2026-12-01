@@ -105,11 +105,11 @@ function SettingsOverlayPanel({ onClose, children }: { onClose: () => void; chil
 function SignalDesktopSidebar({
   pathname,
   settings,
-  unreadCount,
+  hasUnreadDms,
 }: {
   pathname: string;
   settings: SettingsOverlay;
-  unreadCount: number;
+  hasUnreadDms: boolean;
 }) {
   const intl = useIntl();
   const navItems = [
@@ -118,13 +118,14 @@ function SignalDesktopSidebar({
       label: intl.formatMessage({ id: "cchat.nav.chats", defaultMessage: "Chats" }),
       icon: MessageCircle,
       active: !settings.open && (pathname.startsWith("/dm") || pathname.startsWith("/mesh")),
-      badge: unreadCount > 0 ? unreadCount : undefined,
+      dot: hasUnreadDms,
     },
     {
       to: "/wallet",
       label: intl.formatMessage({ id: "cchat.nav.wallet", defaultMessage: "Wallet" }),
       icon: Wallet,
       active: !settings.open && pathname.startsWith("/wallet"),
+      dot: false,
     },
     {
       to: "/communities",
@@ -139,12 +140,14 @@ function SignalDesktopSidebar({
           pathname.startsWith("/s/") ||
           pathname.startsWith("/invites") ||
           pathname.startsWith("/invite/")),
+      dot: false,
     },
     {
       to: "/notifications",
       label: intl.formatMessage({ id: "cchat.nav.notifications", defaultMessage: "Notifications" }),
       icon: Bell,
       active: !settings.open && pathname.startsWith("/notifications"),
+      dot: false,
     },
   ];
 
@@ -196,11 +199,7 @@ function SignalDesktopSidebar({
             >
               <Icon className="size-5 shrink-0" />
               <span className="flex-1 truncate">{item.label}</span>
-              {item.badge !== undefined && (
-                <span className="min-w-5 h-5 px-1.5 rounded-full bg-primary text-primary-foreground text-[11px] font-bold flex items-center justify-center">
-                  {item.badge > 99 ? "99+" : item.badge}
-                </span>
-              )}
+              {item.dot && <span aria-hidden className="size-2 rounded-full bg-primary shrink-0" />}
             </NavLink>
           );
         })}
@@ -252,7 +251,6 @@ export function AppShell() {
       matchPath({ path: "/communities", end: true }, location.pathname),
   );
   const showBottomNav = isTopLevelTab && !settings.open && !overlayPubkey;
-  const unreadCount = hasUnreadDms ? 1 : 0;
 
   return (
     <CallProvider>
@@ -261,7 +259,7 @@ export function AppShell() {
           <SignalDesktopSidebar
             pathname={location.pathname}
             settings={settings}
-            unreadCount={unreadCount}
+            hasUnreadDms={hasUnreadDms}
           />
           <div className="relative flex min-w-0 min-h-0 flex-1 flex-col">
             <div className="relative flex min-w-0 min-h-0 flex-1">
@@ -277,7 +275,7 @@ export function AppShell() {
                 </Suspense>
               )}
             </div>
-            {showBottomNav && <SignalBottomNav unreadCount={unreadCount} />}
+            {showBottomNav && <SignalBottomNav hasUnread={hasUnreadDms} />}
             {settings.open && (
               <SettingsOverlayPanel onClose={settings.close}>
                 <Suspense fallback={<RoutePaneFallback />}>

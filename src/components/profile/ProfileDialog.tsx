@@ -3,7 +3,6 @@ import {
   Award,
   Check,
   Copy,
-  Gift,
   Globe,
   Mail,
   MessageSquare,
@@ -22,9 +21,6 @@ import { Link, useNavigate } from "react-router-dom";
 
 import { DittoIcon } from "@/components/brand/DittoIcon";
 import { BotPill } from "@/components/BotPill";
-import { UltraEffect } from "@/components/UltraEffect";
-import { UltraPill } from "@/components/UltraPill";
-import { useUltraGift } from "@/hooks/useUltraGift";
 import { DisplayName } from "@/components/DisplayName";
 import { EmojifiedText } from "@/components/chat/CustomEmoji";
 import { ProfileImageLightbox } from "@/components/profile/ProfileImageLightbox";
@@ -42,7 +38,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -73,7 +68,6 @@ import { useStartedDms } from "@/hooks/useStartedDms";
 import { isStatusExpired, useUserStatus } from "@/hooks/useUserStatus";
 import { getAvatarShape } from "@/lib/avatarShape";
 import { getPronouns } from "@/lib/pronouns";
-import { useFrameCss, nameStyleCss, readUltra, ULTRA_NAME_CLASS } from "@/lib/ultra";
 import { dittoNip19Url, dittoProfileUrl } from "@/lib/dittoUrl";
 import { faviconUrl } from "@/lib/faviconUrl";
 import { loadThemeFont } from "@/lib/fontLoader";
@@ -213,8 +207,6 @@ function ProfileView({ pubkey, onClose }: { pubkey: string; onClose: () => void 
   const { config } = useAppContext();
   const author = useAuthor(pubkey);
   const metadata = author.data?.metadata;
-  const ultra = readUltra(metadata);
-  const frameStyle = useFrameCss(ultra?.frame);
   const pronouns = getPronouns(metadata);
   // kind-0 is author-controlled.
   const banner = sanitizeImageSrc(metadata?.banner);
@@ -243,9 +235,6 @@ function ProfileView({ pubkey, onClose }: { pubkey: string; onClose: () => void 
   const { accept } = useAcceptedDms();
   const { reopen } = useClosedDms();
   const { start } = useStartedDms();
-  const { sendToPeer: giftUltra } = useUltraGift();
-  // Pointless for someone who already has it; the gift travels as a DM.
-  const canGift = !!user && !isSelf && !!npub && !config.dmsDisabled && !ultra;
 
   // Followers come from the NIP-85 stats provider (Ditto's source).
   const followingQuery = useFollowingOf(pubkey);
@@ -321,7 +310,6 @@ function ProfileView({ pubkey, onClose }: { pubkey: string; onClose: () => void 
       className="theme-scope relative h-full overflow-hidden bg-background text-foreground"
       style={pageStyle}
     >
-      <UltraEffect effect={ultra?.effect} className="z-20" />
       {moderation.dialogs}
       {viewedSrc && (
         <ProfileImageLightbox
@@ -369,7 +357,6 @@ function ProfileView({ pubkey, onClose }: { pubkey: string; onClose: () => void 
                     onClick={() => setViewing("picture")}
                     aria-label={intl.formatMessage({ id: "profileDialog.viewPicture", defaultMessage: "View profile picture" })}
                     className="block rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:cursor-zoom-in"
-                    style={frameStyle}
                   >
                     <Avatar shape={getAvatarShape(metadata)} className="size-20 md:size-24 border-4 border-background">
                       <AvatarImage src={metadata?.picture} imeta={author.data?.imeta?.picture} alt={displayName} />
@@ -423,7 +410,7 @@ function ProfileView({ pubkey, onClose }: { pubkey: string; onClose: () => void 
                             : <><UserPlus className="size-4 mr-1.5" /><FormattedMessage id="profileDialog.follow" defaultMessage="Follow" /></>}
                         </Button>
                       )}
-                      {(moderation.actions.length > 0 || canGift) && (
+                      {moderation.actions.length > 0 && (
                         <DropdownMenu touchSheet>
                           <DropdownMenuTrigger asChild>
                             <Button
@@ -436,15 +423,6 @@ function ProfileView({ pubkey, onClose }: { pubkey: string; onClose: () => void 
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end" className="w-52">
-                            {canGift && (
-                              <>
-                                <DropdownMenuItem onSelect={() => giftUltra(pubkey)}>
-                                  <Gift className="size-4 mr-2" />
-                                  <FormattedMessage id="profileDialog.giftUltra" defaultMessage="Gift Armada Ultra" />
-                                </DropdownMenuItem>
-                                {moderation.actions.length > 0 && <DropdownMenuSeparator />}
-                              </>
-                            )}
                             <UserModerationMenuSection parts={MENU_PARTS} actions={moderation.actions} />
                           </DropdownMenuContent>
                         </DropdownMenu>
@@ -487,13 +465,12 @@ function ProfileView({ pubkey, onClose }: { pubkey: string; onClose: () => void 
 
               <div className="mt-2 flex items-center gap-2 min-w-0">
                 <h1
-                  className={cn("text-xl md:text-2xl font-bold truncate", ultra?.name && ULTRA_NAME_CLASS)}
-                  style={{ fontFamily: "var(--title-font-family, inherit)", ...nameStyleCss(ultra?.name) }}
+                  className="text-xl md:text-2xl font-bold truncate"
+                  style={{ fontFamily: "var(--title-font-family, inherit)" }}
                 >
                   <DisplayName pubkey={pubkey} name={displayName} tags={author.data?.event?.tags ?? NO_TAGS} />
                 </h1>
                 <BotPill metadata={metadata} />
-                {ultra && <UltraPill force />}
               </div>
               {pronouns && <div className="text-sm text-muted-foreground truncate">{pronouns}</div>}
 

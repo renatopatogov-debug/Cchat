@@ -52,7 +52,7 @@ export function useMeshTransportState(): MeshContextType {
     return (
       metadata?.display_name?.trim() ||
       metadata?.name?.trim() ||
-      (user ? `armada-${user.pubkey.slice(0, 8)}` : "")
+      (user ? `cchat-${user.pubkey.slice(0, 8)}` : "")
     );
   }, [metadata?.display_name, metadata?.name, user]);
 

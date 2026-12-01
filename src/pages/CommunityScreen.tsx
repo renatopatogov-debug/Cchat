@@ -991,7 +991,7 @@ function CommunityScreenContent({
         mobileInChannel && "hidden sidebar:flex",
       )}
     >
-      <header className="px-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] pb-3 border-b border-border flex items-center gap-2 shrink-0">
+      <header className="px-3 pt-[calc(0.75rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] pb-3 border-b border-border flex items-center gap-2 shrink-0">
         <Button
           type="button"
           variant="ghost"
@@ -1167,7 +1167,7 @@ function CommunityScreenContent({
     >
       {channel ? (
         <>
-          <header className="relative px-3 pt-[calc(0.65rem+env(safe-area-inset-top,0px))] pb-2.5 border-b border-border flex items-center gap-2 shrink-0 bg-background/95 backdrop-blur">
+          <header className="relative px-3 pt-[calc(0.65rem+var(--safe-area-inset-top,env(safe-area-inset-top,0px)))] pb-2.5 border-b border-border flex items-center gap-2 shrink-0 bg-background/95 backdrop-blur">
             <Button
               type="button"
               variant="ghost"
@@ -1438,7 +1438,7 @@ function CommunityScreenContent({
           {typingPubkeys.length > 0 && <TypingIndicator pubkeys={typingPubkeys} />}
 
           {dissolved ? (
-            <div className="mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom,0px))] mt-1 rounded-2xl bg-destructive/10 border border-destructive/20 px-4 py-3 flex items-center gap-3">
+            <div className="mx-3 mb-[max(0.75rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] mt-1 rounded-2xl bg-destructive/10 border border-destructive/20 px-4 py-3 flex items-center gap-3">
               <Trash2 className="size-5 shrink-0 text-destructive" />
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-medium text-destructive">
@@ -1470,7 +1470,7 @@ function CommunityScreenContent({
               </Button>
             </div>
           ) : excluded ? (
-            <div className="mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom,0px))] mt-1 rounded-2xl bg-muted/60 border border-border px-4 py-3 flex items-center gap-3">
+            <div className="mx-3 mb-[max(0.75rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] mt-1 rounded-2xl bg-muted/60 border border-border px-4 py-3 flex items-center gap-3">
               <Lock className="size-5 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-medium">
@@ -1502,7 +1502,7 @@ function CommunityScreenContent({
               </Button>
             </div>
           ) : stranded ? (
-            <div className="mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom,0px))] mt-1 rounded-2xl bg-muted/60 border border-border px-4 py-3 flex items-center gap-3">
+            <div className="mx-3 mb-[max(0.75rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] mt-1 rounded-2xl bg-muted/60 border border-border px-4 py-3 flex items-center gap-3">
               <Lock className="size-5 shrink-0 text-muted-foreground" />
               <div className="min-w-0 flex-1 text-sm">
                 <p className="font-medium">
@@ -1555,7 +1555,7 @@ function CommunityScreenContent({
               </div>
             </div>
           ) : user && timedOut ? (
-            <div className="mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom,0px))] mt-1 rounded-2xl bg-muted/60 border border-border px-4 py-3 flex items-center gap-3">
+            <div className="mx-3 mb-[max(0.75rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] mt-1 rounded-2xl bg-muted/60 border border-border px-4 py-3 flex items-center gap-3">
               <Lock className="size-5 shrink-0 text-muted-foreground" />
               <p className="min-w-0 flex-1 text-sm text-muted-foreground">
                 <FormattedMessage
@@ -1571,7 +1571,7 @@ function CommunityScreenContent({
               </p>
             </div>
           ) : communityPaused ? (
-            <div className="mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom,0px))] mt-1 rounded-2xl bg-muted/60 border border-border px-4 py-3 flex items-center gap-3">
+            <div className="mx-3 mb-[max(0.75rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] mt-1 rounded-2xl bg-muted/60 border border-border px-4 py-3 flex items-center gap-3">
               <Pause className="size-5 shrink-0 text-muted-foreground" />
               <p className="min-w-0 flex-1 text-sm text-muted-foreground">
                 <FormattedMessage
@@ -1581,7 +1581,7 @@ function CommunityScreenContent({
               </p>
             </div>
           ) : user && !canPost ? (
-            <div className="mx-3 mb-[max(0.75rem,env(safe-area-inset-bottom,0px))] mt-1 rounded-2xl bg-muted/60 border border-border px-4 py-3 flex items-center gap-3">
+            <div className="mx-3 mb-[max(0.75rem,var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)))] mt-1 rounded-2xl bg-muted/60 border border-border px-4 py-3 flex items-center gap-3">
               <Lock className="size-5 shrink-0 text-muted-foreground" />
               <p className="min-w-0 flex-1 text-sm text-muted-foreground">
                 {sendDenied

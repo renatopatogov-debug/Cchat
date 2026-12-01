@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useBackOrHome } from "@/hooks/useBackOrHome";
 import { FormattedMessage, common, useIntl } from "@/i18n";
-import { APP_NAME, SUPPORT_EMAIL } from "@/lib/platform";
+import { APP_NAME } from "@/lib/platform";
 
 export function TermsPage() {
   const intl = useIntl();
@@ -133,17 +133,22 @@ export function TermsPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-bold text-foreground">Contact &amp; Reporting</h2>
+            <h2 className="text-base font-bold text-foreground">Moderation, Open Source &amp; Beta Status</h2>
             <p>
               To flag inappropriate activity, use the <strong>Report</strong> action available on every message
-              and profile; it reaches the people who can act on it. To reach the team behind {APP_NAME} directly,
-              including to report inappropriate activity or ask about these terms, email{" "}
-              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">
-                {SUPPORT_EMAIL}
+              and profile; it reaches the community moderators who can act on it. {APP_NAME} is currently in beta
+              with no active external support channel. For source code and GNU AGPL-3.0 upstream credits, visit the{" "}
+              <a
+                href="https://github.com/soapbox-pub/armada"
+                className="text-primary hover:underline"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub repository
               </a>{" "}
-              or visit{" "}
-              <Link to="/support" className="text-primary hover:underline">
-                Help &amp; Support
+              or review our{" "}
+              <Link to="/privacy" className="text-primary hover:underline">
+                Privacy Policy
               </Link>
               .
             </p>

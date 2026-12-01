@@ -14,7 +14,7 @@ export function UserBanned() {
         <Ban className="size-7" />
       </div>
       <h1 className="text-lg font-bold tracking-tight text-foreground max-w-md">
-        <FormattedMessage id="userBanned.title" defaultMessage="This account is unavailable in Armada" />
+        <FormattedMessage id="userBanned.title" defaultMessage="This account is unavailable in Cchat" />
       </h1>
       <Button asChild variant="secondary" className="rounded-full">
         <Link to="/">

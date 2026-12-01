@@ -249,7 +249,7 @@ export function useIosPush(): UsePushNotificationsReturn {
       // NOT swallowed: without a config every notification silently degrades to static text.
       console.warn("[ios-push] writing the extension config failed:", err);
       setConfigError(
-        `Armada couldn't hand its notification extension the keys it needs, so `
+        `Cchat couldn't hand its notification extension the keys it needs, so `
         + `notifications can't show who a message is from. ${errorText(err)}`,
       );
     });
@@ -311,7 +311,7 @@ export function useIosPush(): UsePushNotificationsReturn {
       if (cancelled) return;
       // Plugin present but unresponsive: a recoverable failure, not an unsupported platform.
       setReady(false);
-      setError("Armada couldn't check its notification permission. Try again.");
+      setError("Cchat couldn't check its notification permission. Try again.");
     });
     return () => {
       cancelled = true;
@@ -403,7 +403,7 @@ export function useIosPush(): UsePushNotificationsReturn {
           retry.current += 1;
           timer = setTimeout(() => setNonce((n) => n + 1), delay);
         } else {
-          setError("Armada couldn't refresh background notifications. Check your connection and retry.");
+          setError("Cchat couldn't refresh background notifications. Check your connection and retry.");
         }
       }
     })();
@@ -462,7 +462,7 @@ export function useIosPush(): UsePushNotificationsReturn {
         // Nothing default-derived is handed over before the notification
         // settings are authoritative; the standing sync effect finishes then.
         setEnabled(false);
-        setError("Armada is still restoring your notification settings. Background notifications will finish enabling automatically.");
+        setError("Cchat is still restoring your notification settings. Background notifications will finish enabling automatically.");
       }
     } catch (err) {
       // A refused prompt is the user's answer, not a fault.
@@ -470,7 +470,7 @@ export function useIosPush(): UsePushNotificationsReturn {
       setPermission(status === "default" ? "default" : status);
       if (status !== "denied") {
         console.warn("[ios-push] enable failed:", err);
-        setError("Armada couldn't enable background notifications. Check your connection and retry.");
+        setError("Cchat couldn't enable background notifications. Check your connection and retry.");
       }
     } finally {
       setBusy(false);

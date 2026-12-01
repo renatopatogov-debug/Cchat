@@ -6,8 +6,6 @@ import { useNavigate } from "react-router-dom";
 
 import { DittoIcon } from "@/components/brand/DittoIcon";
 import { BotPill } from "@/components/BotPill";
-import { UltraEffect } from "@/components/UltraEffect";
-import { UltraPill } from "@/components/UltraPill";
 import { DisplayName } from "@/components/DisplayName";
 import { EmojifiedText } from "@/components/chat/CustomEmoji";
 import { UserModerationMenuSection } from "@/components/chat/ModerationMenuSection";
@@ -48,7 +46,6 @@ import { getDisplayName } from "@/lib/getDisplayName";
 import { tryNpubEncode } from "@/lib/safeNip19";
 import { useIsUserBanned } from "@/lib/blocklistStore";
 import { getPronouns } from "@/lib/pronouns";
-import { useFrameCss, nameStyleCss, readUltra, ULTRA_NAME_CLASS } from "@/lib/ultra";
 import { sanitizeImageSrc } from "@/lib/sanitizeUrl";
 import { cn } from "@/lib/utils";
 import { writeClipboardText } from "@/lib/clipboard";
@@ -106,8 +103,6 @@ function ProfilePreviewBody({
   // A Community Nickname names them here, their profile name beside it (CORD-04 §10).
   const nickname = useCommunityNickname(pubkey);
   const avatarShape = getAvatarShape(metadata);
-  const ultra = readUltra(metadata);
-  const frameStyle = useFrameCss(ultra?.frame);
   const pronouns = getPronouns(metadata);
   const picture = sanitizeImageSrc(metadata?.picture);
   const npub = tryNpubEncode(pubkey);
@@ -201,7 +196,6 @@ function ProfilePreviewBody({
         )}
       </div>
 
-      <UltraEffect effect={ultra?.effect} />
       <div className="px-4 pb-4">
         <div className="-mt-8 mb-2">
           <button
@@ -210,7 +204,6 @@ function ProfilePreviewBody({
             onClick={() => picture && onViewImage({ src: picture, imeta: author.data?.imeta?.picture })}
             aria-label={intl.formatMessage({ id: "profilePreviewCard.viewPicture", defaultMessage: "View profile picture" })}
             className="block rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:cursor-zoom-in"
-            style={frameStyle}
           >
             <Avatar shape={avatarShape} className="size-16 border-[3px] border-background">
               <AvatarImage src={metadata?.picture} imeta={author.data?.imeta?.picture} alt={displayName} />
@@ -222,11 +215,10 @@ function ProfilePreviewBody({
         </div>
 
         <div className="flex items-center gap-1.5 min-w-0">
-          <div className={cn("font-bold text-chat truncate", ultra?.name && ULTRA_NAME_CLASS)} style={nameStyleCss(ultra?.name)}>
+          <div className="font-bold text-chat truncate">
             <DisplayName pubkey={pubkey} name={nickname || displayName} tags={nickname ? NO_TAGS : author.data?.event?.tags ?? NO_TAGS} />
           </div>
           <BotPill metadata={metadata} />
-          {ultra && <UltraPill force />}
         </div>
         {nickname && (
           <div className="text-xs text-muted-foreground truncate">

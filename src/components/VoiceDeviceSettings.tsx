@@ -611,7 +611,7 @@ export function VoiceDeviceSettings() {
             <p className="text-xs text-muted-foreground">
               <FormattedMessage
                 id="voiceDeviceSettings.pushToTalkHelp"
-                defaultMessage="Hold this shortcut to transmit; releasing it mutes immediately, even while Armada is in the background. Press Escape while recording to cancel."
+                defaultMessage="Hold this shortcut to transmit; releasing it mutes immediately, even while Cchat is in the background. Press Escape while recording to cancel."
               />
             </p>
           )}
@@ -640,7 +640,7 @@ export function VoiceDeviceSettings() {
           <InfoTip label={intl.formatMessage({ id: "voiceDeviceSettings.aboutVoiceServer", defaultMessage: "About the voice server" })}>
             <FormattedMessage
               id="voiceDeviceSettings.voiceServerHelp"
-              defaultMessage="Used for direct-message calls and for communities that set no voice servers of their own; a community that sets them uses only those, and this is ignored there. A custom address replaces the built-in Armada voice servers on every synced client."
+              defaultMessage="Used for direct-message calls and for communities that set no voice servers of their own; a community that sets them uses only those, and this is ignored there. A custom address replaces the built-in Cchat voice servers on every synced client."
             />
           </InfoTip>
         </div>
@@ -658,7 +658,7 @@ export function VoiceDeviceSettings() {
           <p className="text-xs text-destructive">
             <FormattedMessage
               id="voiceDeviceSettings.invalidServer"
-              defaultMessage="Not a valid server address. Enter a host like armada.example.com (https only)."
+              defaultMessage="Not a valid server address. Enter a host like cchat.example.com (https only)."
             />
           </p>
         ) : checkingServer ? (

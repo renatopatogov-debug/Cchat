@@ -251,7 +251,7 @@ describe("a click whose join chain fails transiently", () => {
     await waitFor(() => expect(h.toasts).toHaveLength(1));
     expect(h.toasts[0].title).toBe("Couldn't finish joining Fleet");
     expect(h.toasts[0].description).toBe(
-      "Couldn't find that invite on its relays. Armada will try again the next time it starts.",
+      "Couldn't find that invite on its relays. Cchat will try again the next time it starts.",
     );
   });
 });

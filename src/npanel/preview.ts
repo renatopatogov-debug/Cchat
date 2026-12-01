@@ -7,9 +7,8 @@
  * `dist/.well-known/npanel/preview.js`. Returning `null` leaves the page as
  * published, with the app's own card.
  *
- * Three kinds of page: a person (`UserPage`), drawn as their avatar over the
- * Armada mark; a Concord invite (CORD-05), drawn as an invitation; and an
- * Armada Ultra gift (`GiftPage`), drawn as a wrapped box from its giver. An
+ * Two kinds of page: a person (`UserPage`), drawn as their avatar over the
+ * mark; and a Concord invite (CORD-05), drawn as an invitation. An
  * invite's community is sealed under the token in the link's `#fragment`,
  * which never reaches a server, so its card names nothing about it.
  */
@@ -24,7 +23,7 @@ import { config } from "@/lib/env";
 import { parseNip05Address } from "@/lib/nip05Address";
 import { sanitizeImageSrc, sanitizeUrl } from "@/lib/sanitizeUrl";
 
-import { drawGift, drawInvite, drawProfile } from "./draw";
+import { drawInvite, drawProfile } from "./draw";
 
 /** What `preview()` returns to npanel. */
 export interface Preview {
@@ -62,7 +61,6 @@ export default {
     String.raw`/:id((?:@|%40)?n(?:pub|profile)1${BECH32}){/}?`,
     String.raw`/:name((?:@|%40)?(?:[\w.+\-]+(?:@|%40))?[\w\-]+(?:\.[\w\-]+)+){/}?`,
     String.raw`/invite/:naddr(naddr1${BECH32}){/}?`,
-    String.raw`/gift/:from(n(?:pub|profile)1${BECH32}){/}?`,
   ],
 
   async preview(request: Request, { nostr, signal }: Context): Promise<Preview | null> {
@@ -71,13 +69,6 @@ export default {
 
     if (segments.length === 2 && segments[0] === "invite") {
       return invite(segments[1], url);
-    }
-    if (segments.length === 2 && segments[0] === "gift") {
-      // Only a key: a gift is never a NIP-05 lookup.
-      const giver = /^n(?:pub|profile)1/.test(segments[1]) ? await resolve(segments[1], signal) : undefined;
-      if (!giver) return null;
-      const [event] = await nostr.query([{ kinds: [0], authors: [giver], limit: 1 } satisfies NostrFilter], { signal });
-      return gift(giver, event?.kind === 0 && event.pubkey === giver ? event : undefined, url);
     }
     if (segments.length !== 1) return null;
 
@@ -131,7 +122,7 @@ function profile(event: NostrEvent, url: URL): Preview {
   const nip05 = field("nip05");
   const website = sanitizeUrl(field("website"));
   const picture = sanitizeImageSrc(field("picture"));
-  const appName = config("APP_NAME") || "Armada";
+  const appName = config("APP_NAME") || "Cchat";
 
   // The avatar is in the drawn image; the article names no other host, so
   // the page loads nothing an author chose.
@@ -173,7 +164,7 @@ function invite(segment: string, url: URL): Preview | null {
   } catch {
     return null;
   }
-  const appName = config("APP_NAME") || "Armada";
+  const appName = config("APP_NAME") || "Cchat";
   const title = `You're invited to a community on ${appName}`;
   const description = "An end-to-end encrypted community. Its name and members are sealed in the link itself — open it to see where it leads.";
   return {
@@ -181,25 +172,6 @@ function invite(segment: string, url: URL): Preview | null {
     description,
     body: `<article>\n<h1>${escape(title)}</h1>\n<p>${escape(description)}</p>\n</article>\n`,
     image: drawInvite(),
-    twitter: "summary_large_image",
-    jsonLd: { "@context": "https://schema.org", "@type": "WebPage", url: url.href, name: title, description },
-  };
-}
-
-/**
- * An Ultra gift: who it is from is in the link, and Ultra is free, so the card
- * is the giver and the box. A giver with no profile is named by their npub.
- */
-function gift(pubkey: string, event: NostrEvent | undefined, url: URL): Preview {
-  const { fields, field, name } = person(pubkey, event?.content);
-  const appName = config("APP_NAME") || "Armada";
-  const title = `${name} gifted you ${appName} Ultra`;
-  const description = "Open the gift to claim a shimmering name, a glowing avatar, profile effects and exclusive themes. Free, forever.";
-  return {
-    title,
-    description,
-    body: `<article>\n<h1>${escape(title)}</h1>\n<p>${escape(description)}</p>\n</article>\n`,
-    image: drawGift(sanitizeImageSrc(field("picture")), getAvatarShape(fields), name),
     twitter: "summary_large_image",
     jsonLd: { "@context": "https://schema.org", "@type": "WebPage", url: url.href, name: title, description },
   };

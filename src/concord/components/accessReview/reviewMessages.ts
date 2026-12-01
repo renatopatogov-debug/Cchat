@@ -59,10 +59,10 @@ export const reviewMessages = defineMessages({
     defaultMessage:
       "Every member can read what's said in {where} from now on. What was said while it was private stays readable only to those who held its key.",
   },
-  keepOpen: { id: "accessReview.keepOpen", defaultMessage: "<b>Keep Armada open</b> until it's done." },
+  keepOpen: { id: "accessReview.keepOpen", defaultMessage: "<b>Keep Cchat open</b> until it's done." },
   keepOpenWorking: {
     id: "accessReview.keepOpenWorking",
-    defaultMessage: "<b>Keep Armada open</b> and your signer within reach until this finishes.",
+    defaultMessage: "<b>Keep Cchat open</b> and your signer within reach until this finishes.",
   },
   ifStopped: {
     id: "accessReview.ifStopped",
@@ -106,7 +106,7 @@ export const reviewMessages = defineMessages({
   },
   notSent: {
     id: "accessReview.unfinished.send",
-    defaultMessage: "The change is saved, but the key hasn't reached everyone let in yet. Armada keeps trying while it's open.",
+    defaultMessage: "The change is saved, but the key hasn't reached everyone let in yet. Cchat keeps trying while it's open.",
   },
   sendUnheld: {
     id: "accessReview.unfinished.sendUnheld",
@@ -114,6 +114,6 @@ export const reviewMessages = defineMessages({
   },
   keysNotMoved: {
     id: "accessReview.unfinished.keys",
-    defaultMessage: "The change is saved, but its keys weren't all moved. Armada keeps trying while it's open.",
+    defaultMessage: "The change is saved, but its keys weren't all moved. Cchat keeps trying while it's open.",
   },
 });

@@ -62,6 +62,14 @@ describe("RelaysSettings DM inbox setup", () => {
     h.missing = false;
     render(<RelaysSettings />);
     expect(screen.queryByText(BODY)).toBeNull();
-    expect(screen.queryByText(/Other apps deliver your direct messages here\. Armada/)).toBeNull();
+    expect(screen.queryByText(/Other apps deliver your direct messages here\. Cchat/)).toBeNull();
+  });
+
+  it("keeps advanced relay options collapsed until opened", () => {
+    h.missing = false;
+    render(<RelaysSettings />);
+    expect(screen.queryByRole("combobox", { name: "Proof of work" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Advanced/ }));
+    expect(screen.getByRole("combobox", { name: "Proof of work" })).toBeInTheDocument();
   });
 });

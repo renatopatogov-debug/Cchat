@@ -422,7 +422,7 @@ export async function desktopHevcScreenShareCapability(): Promise<DesktopHevcScr
       encoder: null,
       backend: null,
       device: null,
-      reason: t({ id: "desktop.hevcUnavailable", defaultMessage: "This Armada build does not contain the custom H.265 publisher." }),
+      reason: t({ id: "desktop.hevcUnavailable", defaultMessage: "This Cchat build does not contain the custom H.265 publisher." }),
     };
   }
   try {
@@ -740,7 +740,7 @@ export async function startDesktopHevcScreenShare(
 ): Promise<DesktopHevcScreenShareStatus> {
   const bridge = desktop();
   if (!bridge?.startHevcScreenShare || !bridge.stopHevcScreenShare) {
-    throw new Error("This Armada shell does not contain the custom H.265 publisher.");
+    throw new Error("This Cchat shell does not contain the custom H.265 publisher.");
   }
   if (
     typeof document === "undefined" ||

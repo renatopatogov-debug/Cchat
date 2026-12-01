@@ -1,4 +1,4 @@
-import { AtSign, Bell, BellOff, CheckCheck, ChevronLeft, ChevronRight, Copy, Flag, Headphones, Inbox, Loader2, Lock, MessageSquare, MoreVertical, PanelLeft, PanelLeftDashed, PenSquare, Phone, PhoneOff, Pin, PinOff, Plus, QrCode, Search, ShieldCheck, Sparkles, Timer, User, UserCheck, Users, UserX, WifiOff, X } from "lucide-react";
+import { AtSign, Bell, BellOff, CheckCheck, ChevronLeft, ChevronRight, Copy, Flag, Headphones, Inbox, Loader2, Lock, MessageSquare, MoreVertical, PanelLeft, PanelLeftDashed, PenSquare, Phone, PhoneOff, Pin, PinOff, Plus, QrCode, Search, Settings, ShieldCheck, Sparkles, Timer, User, UserCheck, Users, UserX, WifiOff, X } from "lucide-react";
 import { nip19 } from "nostr-tools";
 import { Fragment, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type UIEvent } from "react";
 import { useLocation, useNavigate, useParams, Navigate } from "react-router-dom";
@@ -25,7 +25,6 @@ import type { MeshPeer } from "@/lib/bluetoothMesh";
 import { findBoundMeshPeer } from "@/lib/meshBindings";
 import { VoicePresence } from "@/components/VoicePresence";
 import { BotPill } from "@/components/BotPill";
-import { UltraPill } from "@/components/UltraPill";
 import { DeferredRow } from "@/components/DeferredRow";
 import { DisplayName, NameSkeleton } from "@/components/DisplayName";
 import { DmAvatar } from "@/components/DmAvatar";
@@ -106,7 +105,7 @@ import { useDmCall } from "@/contexts/DmCallContext";
 import { useDmCallReach } from "@/hooks/useDmCallReach";
 import { useFollowSearch, useSearchProfiles, type SearchProfile } from "@/hooks/useSearchProfiles";
 import { dmReadKey, useReadState } from "@/hooks/useReadState";
-import { usePageCovered } from "@/lib/settingsOverlay";
+import { SettingsOverlayContext, usePageCovered } from "@/lib/settingsOverlay";
 import { useNotifLevels, dmScopeKey, type NotifLevel } from "@/hooks/useNotifLevels";
 import { usePinnedDms } from "@/hooks/usePinnedDms";
 import { useRailDms } from "@/hooks/useRailDms";
@@ -305,7 +304,6 @@ const ConversationRow = memo(function ConversationRow({
                 </span>
               )}
               {!noteToSelf && !group && <BotPill metadata={metadata} />}
-              {!noteToSelf && !group && <UltraPill metadata={metadata} interactive={false} />}
             </div>
             {(preview || secondLine) && (
               <div className={cn("text-sm truncate", unread ? "text-foreground/80" : "text-muted-foreground")}>
@@ -1023,7 +1021,6 @@ const Conversation = memo(function Conversation({
             {noteToSelf ? name : group ? <GroupName peers={peers} name={name} /> : <DisplayName pubkey={peer} name={name} />}
           </h1>
           {!noteToSelf && !group && <BotPill metadata={peerMetadata} />}
-          {!noteToSelf && !group && <UltraPill metadata={peerMetadata} />}
         </div>
         {dmOthersInVoice.length > 0 && (
           <VoicePresence participants={dmOthersInVoice} className="text-success/90" />
@@ -2170,6 +2167,7 @@ export function ConversationList({
   const muteUser = useMuteUser();
   const { toast } = useToast();
   const intl = useIntl();
+  const settings = useContext(SettingsOverlayContext);
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -2405,7 +2403,10 @@ export function ConversationList({
                   variant="ghost"
                   size="icon"
                   className="size-8 touch:size-11 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-                  aria-label="Ler ou gerar QR Code"
+                  aria-label={intl.formatMessage({
+                    id: "cchat.dms.qrAria",
+                    defaultMessage: "Scan or generate QR code",
+                  })}
                   onClick={onOpenWallet}
                 >
                   <QrCode className="size-4" />
@@ -2440,6 +2441,16 @@ export function ConversationList({
                 </TooltipTrigger>
                 <TooltipContent>{newMessageLabel}</TooltipContent>
               </Tooltip>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8 touch:size-11 shrink-0 rounded-full text-muted-foreground hover:text-foreground sidebar:hidden"
+                aria-label={intl.formatMessage(common.settings)}
+                onClick={() => settings.show()}
+              >
+                <Settings className="size-4" />
+              </Button>
             </div>
           </div>
 

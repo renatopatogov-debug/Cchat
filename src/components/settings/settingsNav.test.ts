@@ -13,7 +13,7 @@ describe("resolveSettingsSection", () => {
   });
 
   it("opens the page holding a group and anchors on it", () => {
-    expect(resolveSettingsSection("discover")).toEqual({ stack: ["privacy"], anchor: "discover" });
+    expect(resolveSettingsSection("media")).toEqual({ stack: ["privacy"], anchor: "media" });
     expect(resolveSettingsSection("keys")).toEqual({ stack: ["account"], anchor: "keys" });
     expect(resolveSettingsSection("uploads")).toEqual({ stack: ["relays"], anchor: "uploads" });
   });

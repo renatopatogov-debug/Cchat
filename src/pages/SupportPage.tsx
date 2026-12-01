@@ -4,15 +4,20 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useBackOrHome } from "@/hooks/useBackOrHome";
 import { FormattedMessage, common, useIntl } from "@/i18n";
-import { APP_NAME, SUPPORT_EMAIL } from "@/lib/platform";
+import { APP_NAME } from "@/lib/platform";
 
-/** The store listings' Support URL: how to get help and how to deal with abuse. */
+/** Beta status, local safety controls, and upstream source reference. */
 export function SupportPage() {
   const intl = useIntl();
   const back = useBackOrHome();
-  const mail = (
-    <a href={`mailto:${SUPPORT_EMAIL}`} className="text-primary hover:underline">
-      {SUPPORT_EMAIL}
+  const github = (chunks: React.ReactNode) => (
+    <a
+      href="https://github.com/soapbox-pub/armada"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-primary hover:underline"
+    >
+      {chunks}
     </a>
   );
 
@@ -23,7 +28,7 @@ export function SupportPage() {
           <ArrowLeft className="size-5" />
         </Button>
         <h1 className="font-semibold truncate leading-tight">
-          <FormattedMessage id="supportPage.title" defaultMessage="Help & Support" />
+          <FormattedMessage id="supportPage.title" defaultMessage="Safety & Beta Status" />
         </h1>
       </header>
 
@@ -31,19 +36,13 @@ export function SupportPage() {
         <article className="max-w-2xl mx-auto px-4 sm:px-6 pb-16 pt-3 space-y-6 text-sm text-foreground/90 leading-relaxed">
           <section className="space-y-2">
             <h2 className="text-base font-bold text-foreground">
-              <FormattedMessage id="supportPage.contact.heading" defaultMessage="Contact Us" />
+              <FormattedMessage id="supportPage.beta.heading" defaultMessage="Beta Release" />
             </h2>
             <p>
               <FormattedMessage
-                id="supportPage.contact.body"
-                defaultMessage="For questions, problems, feedback, or to report inappropriate activity, email {mail}. {appName} is made by Soapbox Technology LLC."
-                values={{ mail, appName: APP_NAME }}
-              />
-            </p>
-            <p>
-              <FormattedMessage
-                id="supportPage.contact.reporting"
-                defaultMessage="When reporting abuse, include the person's profile link (npub) and, if you can, a screenshot or a link to the message."
+                id="supportPage.beta.body"
+                defaultMessage="{appName} is currently in beta and has no active support channel yet. You can review the upstream open-source codebase and documentation on <github>GitHub</github>."
+                values={{ appName: APP_NAME, github }}
               />
             </p>
           </section>

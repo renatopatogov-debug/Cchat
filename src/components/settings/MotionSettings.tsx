@@ -19,11 +19,6 @@ const PARTS: Array<{ part: EffectPart; label: MessageDescriptor; hint: MessageDe
     label: defineMessage({ id: "motionSettings.blur", defaultMessage: "Remove blur" }),
     hint: defineMessage({ id: "motionSettings.blurHint", defaultMessage: "Behind menus and dialogs. Easier on older graphics." }),
   },
-  {
-    part: "flair",
-    label: defineMessage({ id: "motionSettings.flair", defaultMessage: "Hide Ultra halos and effects" }),
-    hint: defineMessage({ id: "motionSettings.flairHint", defaultMessage: "Glowing avatar rings and profile particles." }),
-  },
 ];
 
 export function MotionSettings() {

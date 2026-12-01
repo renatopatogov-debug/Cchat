@@ -1,4 +1,4 @@
-import { Code2, FileText, LifeBuoy, Mail, Shield } from "lucide-react";
+import { Code2, FileText, Shield } from "lucide-react";
 import { useContext } from "react";
 
 import { CchatLogo } from "@/components/brand/CchatLogo";
@@ -6,40 +6,6 @@ import { SettingsGroup, SettingsRow } from "@/components/settings/SettingsSectio
 import { SettingsSearchingContext } from "@/components/settings/settingsNav";
 import { FormattedMessage, useIntl } from "@/i18n";
 import { appVersionLabel } from "@/lib/appVersion";
-import { SUPPORT_EMAIL } from "@/lib/platform";
-
-/** Settings › Help & support. */
-export function SupportSettings() {
-  const intl = useIntl();
-  return (
-    <SettingsGroup id="support">
-      <SettingsRow
-        icon={LifeBuoy}
-        tone="success"
-        label={intl.formatMessage({ id: "aboutSettings.helpSafety", defaultMessage: "Help & safety" })}
-        description={intl.formatMessage({
-          id: "aboutSettings.helpSafetyDescription",
-          defaultMessage: "Blocking, hiding, muted words, reporting and getting help.",
-        })}
-        to="/support"
-      />
-      <SettingsRow
-        icon={Mail}
-        tone="accent2"
-        label={intl.formatMessage({ id: "aboutSettings.contactSupport", defaultMessage: "Contact support" })}
-        description={intl.formatMessage(
-          {
-            id: "aboutSettings.contactSupportDescription",
-            defaultMessage: "Report inappropriate activity or ask for help at {email}.",
-          },
-          { email: SUPPORT_EMAIL },
-        )}
-        href={`mailto:${SUPPORT_EMAIL}`}
-        chevron
-      />
-    </SettingsGroup>
-  );
-}
 
 /** Settings › About Cchat: version, legal pages, and AGPL-3.0 upstream credits. */
 export function AboutSettings() {

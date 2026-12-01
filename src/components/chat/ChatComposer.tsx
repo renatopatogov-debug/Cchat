@@ -11,6 +11,7 @@ import {
   Plus,
   Quote,
   Reply,
+  ShieldCheck,
   Smile,
   Square,
   SquareSlash,
@@ -119,6 +120,9 @@ import { AvatarInitial } from "@/components/AvatarInitial";
 
 /** Lazy: keeps emoji-mart + its data out of the main bundle. */
 const LazyEmojiPicker = lazy(() => import("@/components/chat/EmojiPicker").then((m) => ({ default: m.EmojiPicker })));
+const LazyRequestEscrowDialog = lazy(() =>
+  import("@/components/chat/RequestEscrowDialog").then((m) => ({ default: m.RequestEscrowDialog })),
+);
 
 /** How many recently used bot commands the `/` menu keeps, per account. */
 const BOT_RECENTS_CAP = 8;
@@ -624,6 +628,7 @@ function ChatComposerBody({ relayUrl, groupId, messages, replyTo, onCancelReply,
   const { mounted: pickerMounted, visible: pickerVisible } = useMountedTransition(pickerOpen);
   const [pickerTab, setPickerTab] = useState<PickerTab>("emoji");
   const [plusOpen, setPlusOpen] = useState(false);
+  const [escrowDialogOpen, setEscrowDialogOpen] = useState(false);
   const [removedEmbeds, setRemovedEmbeds] = useState<Set<string>>(new Set());
   const [uploadedFileGroups, setUploadedFileGroups] = useState<Map<string, string[][]>>(
     () => new Map(readDraft(draftKey).attachments),
@@ -2201,12 +2206,23 @@ function ChatComposerBody({ relayUrl, groupId, messages, replyTo, onCancelReply,
   const extraActions = useMemo<AttachAction[]>(() => {
     const list: AttachAction[] = [];
     if (pollAvailable) list.push({ id: "poll", label: mode === "poll" ? intl.formatMessage({ id: "chatComposer.removePoll", defaultMessage: "Remove poll" }) : intl.formatMessage({ id: "chatComposer.poll", defaultMessage: "Poll" }), icon: BarChart3, onSelect: togglePoll, active: mode === "poll" });
+    if (user) {
+      list.push({
+        id: "escrow",
+        label: intl.formatMessage({ id: "chatComposer.escrowPayment", defaultMessage: "Escrow payment" }),
+        icon: ShieldCheck,
+        onSelect: () => {
+          setPlusOpen(false);
+          setEscrowDialogOpen(true);
+        },
+      });
+    }
     list.push({ id: "game", label: intl.formatMessage({ id: "chatComposer.addGame", defaultMessage: "Add game" }), icon: Blocks, onSelect: openGames });
     if (appScope) list.push({ id: "watch", label: intl.formatMessage({ id: "chatComposer.watchTogether", defaultMessage: "Watch together" }), icon: MonitorPlay, onSelect: () => launchApp(appScope, { type: "youtube" }) });
     // Hidden mid-draft: the command menu keys off a draft that is just "/".
     if (botEntries.length > 0) list.push({ id: "commands", label: intl.formatMessage({ id: "chatComposer.commands", defaultMessage: "Commands" }), icon: SquareSlash, onSelect: openCommandMenu, disabled: hasContent });
     return list;
-  }, [pollAvailable, mode, togglePoll, openGames, appScope, launchApp, botEntries.length, openCommandMenu, hasContent, intl]);
+  }, [pollAvailable, mode, togglePoll, user, openGames, appScope, launchApp, botEntries.length, openCommandMenu, hasContent, intl]);
 
   const menuActions = useMemo<AttachAction[]>(() => [
     { id: "file", label: intl.formatMessage({ id: "chatComposer.uploadFile", defaultMessage: "Upload a file" }), icon: Paperclip, onSelect: () => fileInputRef.current?.click() },
@@ -2787,6 +2803,16 @@ function ChatComposerBody({ relayUrl, groupId, messages, replyTo, onCancelReply,
           onNext={lightboxNext}
           onPrev={lightboxPrev}
         />
+      )}
+
+      {user && escrowDialogOpen && (
+        <Suspense fallback={null}>
+          <LazyRequestEscrowDialog
+            open={escrowDialogOpen}
+            onOpenChange={setEscrowDialogOpen}
+            onSendMessage={(text) => publishMessage(content.trim() ? `${content.trim()}\n${text}` : text)}
+          />
+        </Suspense>
       )}
     </div>
   );

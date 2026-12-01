@@ -5,10 +5,16 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import { recoverAddressFromEthSig } from "./escrowClient";
 import {
+  changeWalletPin,
+  clearEvmSessionKey,
   createDerivedEvmWalletFromNsec,
   createEncryptedEvmWallet,
+  evaluateBackupPasswordStrength,
+  evaluatePinStrength,
   exportEncryptedWalletBackup,
+  getEvmSessionKeyCopy,
   getStoredWalletSummary,
+  hasEvmSessionKey,
   removeEvmWallet,
   restoreFromEncryptedBackup,
   signWithStoredWallet,
@@ -64,5 +70,58 @@ describe("evmWallet (AES-GCM & HKDF nsec derivation)", () => {
       "5678",
     );
     expect(restored.address).toBe(created.address);
+  });
+
+  it("enforces strong PINs, distinct backup passwords and updates PIN cleanly", async () => {
+    expect(evaluatePinStrength("1234").meetsPolicy).toBe(false);
+    expect(evaluatePinStrength("111111").meetsPolicy).toBe(false);
+    expect(evaluatePinStrength("123456").meetsPolicy).toBe(false);
+    expect(evaluatePinStrength("849205").meetsPolicy).toBe(true);
+    expect(evaluateBackupPasswordStrength("short").meetsPolicy).toBe(false);
+    expect(evaluateBackupPasswordStrength("Cchat#2026!").score).toBe(3);
+
+    await expect(
+      createEncryptedEvmWallet(TEST_PUBKEY, "123456", { strictPin: true }),
+    ).rejects.toThrow();
+
+    const created = await createEncryptedEvmWallet(TEST_PUBKEY, "849205", { strictPin: true });
+    await expect(
+      exportEncryptedWalletBackup(TEST_PUBKEY, "849205", "849205", { requireDistinctPassword: true }),
+    ).rejects.toThrow();
+
+    const rotated = await changeWalletPin(TEST_PUBKEY, "849205", "917364");
+    expect(rotated.address).toBe(created.address);
+    await expect(unlockEvmPrivateKey(TEST_PUBKEY, "849205")).rejects.toThrow();
+    const priv = await unlockEvmPrivateKey(TEST_PUBKEY, "917364");
+    expect(priv).toHaveLength(32);
+    priv.fill(0);
+  });
+
+  it("caches volatile RAM session keys on opt-in and isolates/clears them cleanly", async () => {
+    await createEncryptedEvmWallet(TEST_PUBKEY, "849205", { strictPin: true });
+    expect(hasEvmSessionKey(TEST_PUBKEY)).toBe(false);
+
+    const unlocked = await unlockEvmPrivateKey(TEST_PUBKEY, "849205", { cacheSession: true });
+    expect(hasEvmSessionKey(TEST_PUBKEY)).toBe(true);
+
+    const copy = getEvmSessionKeyCopy(TEST_PUBKEY);
+    expect(copy).not.toBeNull();
+    expect(copy).toEqual(unlocked);
+    copy?.fill(0);
+    unlocked.fill(0);
+
+    // Zeroing external buffer must NOT erase the volatile cache until cleared explicitly.
+    const secondCopy = getEvmSessionKeyCopy(TEST_PUBKEY);
+    expect(secondCopy?.some((b) => b !== 0)).toBe(true);
+    secondCopy?.fill(0);
+
+    clearEvmSessionKey(TEST_PUBKEY);
+    expect(hasEvmSessionKey(TEST_PUBKEY)).toBe(false);
+
+    const reunlocked = await unlockEvmPrivateKey(TEST_PUBKEY, "849205", { cacheSession: true });
+    reunlocked.fill(0);
+    expect(hasEvmSessionKey(TEST_PUBKEY)).toBe(true);
+    await removeEvmWallet(TEST_PUBKEY);
+    expect(hasEvmSessionKey(TEST_PUBKEY)).toBe(false);
   });
 });

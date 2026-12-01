@@ -21,7 +21,10 @@ import { useBlocklistSync } from "@/hooks/useBlocklistSync";
 import { useWarmDiscover } from "@/hooks/useDiscover";
 import { useForegroundNotifications } from "@/hooks/useForegroundNotifications";
 import { useNotificationSettingsAbsenceProof } from "@/hooks/useNotificationSettingsAbsenceProof";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { meshOutboxService } from "@/services/meshOutboxService";
 import { WireSync } from "@/wire/WireSync";
+import { useEffect } from "react";
 
 /**
  * Everything run FOR AN ACCOUNT, as one lazy chunk behind a `user` gate so
@@ -45,8 +48,23 @@ export function SignedInServices() {
       {/* Its own leaf: it reads app config, which changes often. */}
       <NotificationSettingsAbsenceProof />
       <BlockedMediaEviction />
+      <MeshEscrowAutoSync />
     </>
   );
+}
+
+function MeshEscrowAutoSync() {
+  const { user } = useCurrentUser();
+  const pubkey = user?.pubkey;
+
+  useEffect(() => {
+    if (!pubkey) return;
+    return meshOutboxService.registerAutoSync((packet) =>
+      meshOutboxService.submitPacket(pubkey, packet),
+    );
+  }, [pubkey]);
+
+  return null;
 }
 
 function BlockedMediaEviction() {

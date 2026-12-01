@@ -4,6 +4,7 @@ import {
   Clock,
   Copy,
   KeyRound,
+  Loader2,
   QrCode,
   RefreshCw,
   ShieldCheck,
@@ -17,9 +18,10 @@ import { QRCodeCanvas } from "@/components/ui/qrcode";
 import { toast } from "@/hooks/useToast";
 import { FormattedMessage, useIntl } from "@/i18n";
 import {
-  ORDER_STATUS_LABELS,
+  ESCROW_STATUS_MESSAGES,
   escrowService,
   type DeliveryConfirmQr,
+  type EscrowOrderStatus,
   type Hex,
   type OnchainOrder,
 } from "@/services/escrowService";
@@ -59,6 +61,27 @@ export function EscrowOrderCard({
   const [recoveredSecret, setRecoveredSecret] = useState<{ code: string; salt: Hex } | null>(null);
   const [manualCode, setManualCode] = useState("");
   const [manualSalt, setManualSalt] = useState("");
+  const [executing, setExecuting] = useState(false);
+
+  const runExecute = useCallback(
+    async (to: Hex, data: Hex, label: string) => {
+      if (!onExecuteCalldata) return;
+      setExecuting(true);
+      try {
+        await onExecuteCalldata(to, data, label);
+        await refreshOnchain();
+      } catch (e) {
+        toast({
+          title: label,
+          description: e instanceof Error ? e.message : String(e),
+          variant: "destructive",
+        });
+      } finally {
+        setExecuting(false);
+      }
+    },
+    [onExecuteCalldata, refreshOnchain],
+  );
 
   const { chain, tokens } = escrowService.resolveActiveChainAndTokens(chainId);
   const activeSecret = buyerSecret ?? recoveredSecret;
@@ -222,7 +245,7 @@ export function EscrowOrderCard({
 
       const calldata = escrowService.encodeConfirmDeliveryCall(orderId, manualCode, saltHex);
       if (onExecuteCalldata) {
-        await onExecuteCalldata(
+        await runExecute(
           escrowAddress,
           calldata,
           intl.formatMessage({
@@ -230,7 +253,6 @@ export function EscrowOrderCard({
             defaultMessage: "Confirm delivery",
           }),
         );
-        await refreshOnchain();
       } else {
         await navigator.clipboard?.writeText(calldata);
         toast({
@@ -293,7 +315,13 @@ export function EscrowOrderCard({
               <span className="text-muted-foreground">
                 <FormattedMessage id="cchat.escrow.onchainStatus" defaultMessage="On-chain status:" />
               </span>
-              <span className="font-semibold text-foreground">{ORDER_STATUS_LABELS[order.status]}</span>
+              <span className="font-semibold text-foreground">
+                {intl.formatMessage(
+                  ESCROW_STATUS_MESSAGES[
+                    (order.status >= 0 && order.status <= 4 ? order.status : 0) as EscrowOrderStatus
+                  ],
+                )}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">
@@ -419,8 +447,8 @@ export function EscrowOrderCard({
                 />
               </div>
               <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" onClick={() => void handleConfirmDelivery()}>
-                  <CheckCircle2 className="size-4 mr-1.5" />
+                <Button type="button" size="sm" disabled={executing} onClick={() => void handleConfirmDelivery()}>
+                  {executing ? <Loader2 className="size-4 mr-1.5 animate-spin" /> : <CheckCircle2 className="size-4 mr-1.5" />}
                   <FormattedMessage
                     id="cchat.escrow.confirmDeliveryButton"
                     defaultMessage="Confirm Delivery"
@@ -431,15 +459,16 @@ export function EscrowOrderCard({
                     type="button"
                     size="sm"
                     variant="outline"
+                    disabled={executing}
                     onClick={() =>
-                      void onExecuteCalldata(
+                      void runExecute(
                         escrowAddress,
                         escrowService.encodeRefundBySellerCall(orderId),
                         intl.formatMessage({
                           id: "cchat.escrow.actionSellerRefund",
                           defaultMessage: "Cancel and refund buyer",
                         }),
-                      ).then(refreshOnchain)
+                      )
                     }
                   >
                     <FormattedMessage id="cchat.escrow.refundFullButton" defaultMessage="Refund 100%" />
@@ -459,15 +488,16 @@ export function EscrowOrderCard({
                     type="button"
                     size="sm"
                     variant="destructive"
+                    disabled={executing}
                     onClick={() =>
-                      void onExecuteCalldata(
+                      void runExecute(
                         escrowAddress,
                         escrowService.encodeOpenDisputeCall(orderId),
                         intl.formatMessage({
                           id: "cchat.escrow.actionOpenDispute",
                           defaultMessage: "Open dispute",
                         }),
-                      ).then(refreshOnchain)
+                      )
                     }
                   >
                     <FormattedMessage
@@ -482,15 +512,16 @@ export function EscrowOrderCard({
                   type="button"
                   size="sm"
                   variant="secondary"
+                  disabled={executing}
                   onClick={() =>
-                    void onExecuteCalldata(
+                    void runExecute(
                       escrowAddress,
                       escrowService.encodeRefundTimeoutCall(orderId),
                       intl.formatMessage({
                         id: "cchat.escrow.actionTimeoutRefund",
                         defaultMessage: "Claim expired deadline refund",
                       }),
-                    ).then(refreshOnchain)
+                    )
                   }
                 >
                   <Clock className="size-4 mr-1.5" />
@@ -509,15 +540,16 @@ export function EscrowOrderCard({
                     type="button"
                     size="sm"
                     variant="secondary"
+                    disabled={executing}
                     onClick={() =>
-                      void onExecuteCalldata(
+                      void runExecute(
                         escrowAddress,
                         escrowService.encodeRefundArbiterTimeoutCall(orderId),
                         intl.formatMessage({
                           id: "cchat.escrow.actionArbiterTimeoutRefund",
                           defaultMessage: "Claim arbiter inactivity refund (15d)",
                         }),
-                      ).then(refreshOnchain)
+                      )
                     }
                   >
                     <Clock className="size-4 mr-1.5" />

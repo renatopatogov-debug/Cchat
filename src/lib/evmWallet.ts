@@ -6,6 +6,7 @@ import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 import { SecureStoragePlugin } from "capacitor-secure-storage-plugin";
 import { nip19 } from "nostr-tools";
 
+import { t } from "@/i18n";
 import { desktopDecryptSecret, desktopEncryptSecret, isDesktop } from "@/lib/desktop";
 import { addressFromPrivateKey, signDigestEth, type Hex } from "@/lib/escrowClient";
 
@@ -13,6 +14,37 @@ const ENCODER = new TextEncoder();
 const DECODER = new TextDecoder();
 const HKDF_SALT = ENCODER.encode("armada-evm-wallet/v1");
 const PBKDF2_ITERATIONS = 150_000;
+
+/** Volatile in-memory session key cache (zeroed on clear/sign-out; never persisted). */
+const sessionKeys = new Map<string, Uint8Array>();
+
+export function cacheEvmSessionKey(nostrPubkey: string, privateKey: Uint8Array): void {
+  const prev = sessionKeys.get(nostrPubkey);
+  if (prev) prev.fill(0);
+  sessionKeys.set(nostrPubkey, new Uint8Array(privateKey));
+}
+
+export function hasEvmSessionKey(nostrPubkey: string): boolean {
+  return sessionKeys.has(nostrPubkey);
+}
+
+export function getEvmSessionKeyCopy(nostrPubkey: string): Uint8Array | null {
+  const cached = sessionKeys.get(nostrPubkey);
+  return cached ? new Uint8Array(cached) : null;
+}
+
+export function clearEvmSessionKey(nostrPubkey?: string): void {
+  if (nostrPubkey !== undefined) {
+    const prev = sessionKeys.get(nostrPubkey);
+    if (prev) prev.fill(0);
+    sessionKeys.delete(nostrPubkey);
+    return;
+  }
+  for (const prev of sessionKeys.values()) {
+    prev.fill(0);
+  }
+  sessionKeys.clear();
+}
 
 interface EncryptedWalletEnvelope {
   v: 1;
@@ -37,6 +69,102 @@ function fromBase64(b64: string): Uint8Array {
   const out = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
+}
+
+export const PIN_MIN_POLICY_LENGTH = 6;
+export const BACKUP_PASSWORD_MIN_LENGTH = 8;
+
+export interface SecretStrength {
+  score: 0 | 1 | 2 | 3;
+  meetsPolicy: boolean;
+  reason?: "too_short" | "repeated" | "sequential";
+}
+
+function isSimpleSequence(value: string): boolean {
+  if (value.length < 4) return false;
+  const firstStep = value.charCodeAt(1) - value.charCodeAt(0);
+  if (firstStep !== 1 && firstStep !== -1) return false;
+  for (let i = 2; i < value.length; i++) {
+    if (value.charCodeAt(i) - value.charCodeAt(i - 1) !== firstStep) return false;
+  }
+  return true;
+}
+
+/** Avalia a força de um PIN de carteira (exige >= 6 chars sem repetição/sequência trivial). */
+export function evaluatePinStrength(pin: string): SecretStrength {
+  const trimmed = pin.trim();
+  if (trimmed.length < PIN_MIN_POLICY_LENGTH) {
+    return { score: 0, meetsPolicy: false, reason: "too_short" };
+  }
+  if (/^(.)\1+$/.test(trimmed)) {
+    return { score: 0, meetsPolicy: false, reason: "repeated" };
+  }
+  if (isSimpleSequence(trimmed)) {
+    return { score: 0, meetsPolicy: false, reason: "sequential" };
+  }
+
+  const distinct = new Set(trimmed).size;
+  const hasMixedClasses = /[a-zA-Z]/.test(trimmed) && /\d/.test(trimmed);
+  if (trimmed.length >= 10 || (trimmed.length >= 8 && hasMixedClasses && distinct >= 5)) {
+    return { score: 3, meetsPolicy: true };
+  }
+  if (trimmed.length >= 8 || distinct >= 5) {
+    return { score: 2, meetsPolicy: true };
+  }
+  return { score: 1, meetsPolicy: true };
+}
+
+/** Avalia força mínima da senha exclusiva do backup cifrado (.json). */
+export function evaluateBackupPasswordStrength(password: string): SecretStrength {
+  const trimmed = password.trim();
+  if (trimmed.length < BACKUP_PASSWORD_MIN_LENGTH) {
+    return { score: 0, meetsPolicy: false, reason: "too_short" };
+  }
+  if (/^(.)\1+$/.test(trimmed)) {
+    return { score: 0, meetsPolicy: false, reason: "repeated" };
+  }
+  if (isSimpleSequence(trimmed)) {
+    return { score: 0, meetsPolicy: false, reason: "sequential" };
+  }
+  const hasUpperOrSym = /[A-Z]/.test(trimmed) || /[^a-zA-Z0-9]/.test(trimmed);
+  const hasNumAndAlpha = /[a-zA-Z]/.test(trimmed) && /\d/.test(trimmed);
+  if (trimmed.length >= 12 || (hasNumAndAlpha && hasUpperOrSym)) {
+    return { score: 3, meetsPolicy: true };
+  }
+  if (trimmed.length >= 10 || hasNumAndAlpha) {
+    return { score: 2, meetsPolicy: true };
+  }
+  return { score: 1, meetsPolicy: true };
+}
+
+function assertStrongPin(pin: string): void {
+  const s = evaluatePinStrength(pin);
+  if (s.meetsPolicy) return;
+  if (s.reason === "too_short") {
+    throw new Error(
+      t(
+        {
+          id: "cchat.evmWallet.err.pinTooShort",
+          defaultMessage: "Use a PIN with at least {min} characters.",
+        },
+        { min: PIN_MIN_POLICY_LENGTH },
+      ),
+    );
+  }
+  if (s.reason === "repeated") {
+    throw new Error(
+      t({
+        id: "cchat.evmWallet.err.pinRepeated",
+        defaultMessage: "Avoid repeating the same character across the entire PIN.",
+      }),
+    );
+  }
+  throw new Error(
+    t({
+      id: "cchat.evmWallet.err.pinSequential",
+      defaultMessage: "Avoid simple sequences (e.g. 123456) in your PIN.",
+    }),
+  );
 }
 
 async function deriveAesKey(pin: string, salt: Uint8Array): Promise<CryptoKey> {
@@ -67,7 +195,12 @@ async function encryptSecretWithPin(secretBytes: Uint8Array, pin: string): Promi
   ciphertext: string;
 }> {
   if (pin.trim().length < 4) {
-    throw new Error("Defina um PIN de pelo menos 4 caracteres para proteger a carteira.");
+    throw new Error(
+      t({
+        id: "cchat.evmWallet.err.pinMinLegacy",
+        defaultMessage: "Set a PIN of at least 4 characters to protect your wallet.",
+      }),
+    );
   }
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -106,7 +239,12 @@ async function decryptSecretWithPin(
     );
     return new Uint8Array(plain);
   } catch {
-    throw new Error("PIN incorreto ou backup corrompido.");
+    throw new Error(
+      t({
+        id: "cchat.evmWallet.err.wrongPinOrCorrupted",
+        defaultMessage: "Incorrect PIN or corrupted backup.",
+      }),
+    );
   }
 }
 
@@ -150,6 +288,7 @@ async function readRawEnvelope(key: string): Promise<string | null> {
 }
 
 export async function removeEvmWallet(nostrPubkey: string): Promise<void> {
+  clearEvmSessionKey(nostrPubkey);
   const key = walletStorageKey(nostrPubkey);
   if (Capacitor.isNativePlatform()) {
     try {
@@ -186,7 +325,7 @@ export async function getStoredWalletSummary(nostrPubkey: string): Promise<EvmWa
 
 /**
  * Deriva uma chave privada EVM determinística a partir do `nsec` do usuário via HKDF-SHA256.
- * Quem faz backup do `nsec` do Armada recupera automaticamente a mesma carteira EVM em qualquer dispositivo!
+ * Quem faz backup do `nsec` do Cchat recupera automaticamente a mesma carteira EVM em qualquer dispositivo!
  */
 export function deriveEvmSecretFromNsec(nsecOrSecret: string | Uint8Array): Uint8Array {
   let root: Uint8Array;
@@ -194,7 +333,9 @@ export function deriveEvmSecretFromNsec(nsecOrSecret: string | Uint8Array): Uint
     const trimmed = nsecOrSecret.trim();
     const decoded = nip19.decode(trimmed);
     if (decoded.type !== "nsec") {
-      throw new Error("A chave informada não é um nsec válido.");
+      throw new Error(
+        t({ id: "cchat.evmWallet.err.notNsec", defaultMessage: "Provided key is not a valid nsec." }),
+      );
     }
     root = decoded.data;
   } else {
@@ -202,7 +343,9 @@ export function deriveEvmSecretFromNsec(nsecOrSecret: string | Uint8Array): Uint
   }
 
   if (root.length !== 32) {
-    throw new Error("Chave raiz Nostr inválida.");
+    throw new Error(
+      t({ id: "cchat.evmWallet.err.invalidNostrRoot", defaultMessage: "Invalid Nostr root key." }),
+    );
   }
 
   for (let ctr = 0; ctr < 256; ctr++) {
@@ -212,14 +355,21 @@ export function deriveEvmSecretFromNsec(nsecOrSecret: string | Uint8Array): Uint
       return candidate;
     }
   }
-  throw new Error("Falha ao derivar chave secp256k1 válida.");
+  throw new Error(
+    t({
+      id: "cchat.evmWallet.err.deriveFailed",
+      defaultMessage: "Failed to derive a valid secp256k1 key.",
+    }),
+  );
 }
 
 export async function createDerivedEvmWalletFromNsec(
   nostrPubkey: string,
   nsecOrSecret: string | Uint8Array,
   pin: string,
+  opts?: { strictPin?: boolean },
 ): Promise<EvmWalletSummary> {
+  if (opts?.strictPin) assertStrongPin(pin);
   const derived = deriveEvmSecretFromNsec(nsecOrSecret);
   try {
     return await importEncryptedEvmWallet(nostrPubkey, derived, pin, "nsec-derived");
@@ -235,7 +385,9 @@ export async function createDerivedEvmWalletFromNsec(
 export async function createEncryptedEvmWallet(
   nostrPubkey: string,
   pin: string,
+  opts?: { strictPin?: boolean },
 ): Promise<EvmWalletSummary> {
+  if (opts?.strictPin) assertStrongPin(pin);
   const privKey = secp256k1.utils.randomSecretKey();
   try {
     return await importEncryptedEvmWallet(nostrPubkey, privKey, pin, "pin-aes-gcm");
@@ -256,7 +408,9 @@ export async function importEncryptedEvmWallet(
       : privateKey;
 
   if (bytes.length !== 32 || !secp256k1.utils.isValidSecretKey(bytes)) {
-    throw new Error("Chave privada secp256k1 inválida");
+    throw new Error(
+      t({ id: "cchat.evmWallet.err.invalidPrivKey", defaultMessage: "Invalid secp256k1 private key" }),
+    );
   }
 
   const address = addressFromPrivateKey(bytes);
@@ -273,11 +427,26 @@ export async function importEncryptedEvmWallet(
   return { address, mode, createdAt: envelope.createdAt };
 }
 
-export async function unlockEvmPrivateKey(nostrPubkey: string, pin: string): Promise<Uint8Array> {
+export async function unlockEvmPrivateKey(
+  nostrPubkey: string,
+  pin: string,
+  opts?: { cacheSession?: boolean },
+): Promise<Uint8Array> {
   const raw = await readRawEnvelope(walletStorageKey(nostrPubkey));
-  if (!raw) throw new Error("Nenhuma carteira EVM encontrada para esta conta.");
+  if (!raw) {
+    throw new Error(
+      t({
+        id: "cchat.evmWallet.err.noWallet",
+        defaultMessage: "No EVM wallet found for this account.",
+      }),
+    );
+  }
   const env = JSON.parse(raw) as EncryptedWalletEnvelope;
-  return decryptSecretWithPin(env, pin);
+  const key = await decryptSecretWithPin(env, pin);
+  if (opts?.cacheSession) {
+    cacheEvmSessionKey(nostrPubkey, key);
+  }
+  return key;
 }
 
 export async function signWithStoredWallet(
@@ -296,12 +465,58 @@ export async function signWithStoredWallet(
   }
 }
 
+/** Recifra a carteira local existente sob um novo PIN (ex.: fortalecer PIN legado). */
+export async function changeWalletPin(
+  nostrPubkey: string,
+  currentPin: string,
+  newPin: string,
+  opts: { strictPin?: boolean } = { strictPin: true },
+): Promise<EvmWalletSummary> {
+  if (opts.strictPin !== false) assertStrongPin(newPin);
+  const summary = await getStoredWalletSummary(nostrPubkey);
+  const priv = await unlockEvmPrivateKey(nostrPubkey, currentPin);
+  try {
+    return await importEncryptedEvmWallet(
+      nostrPubkey,
+      priv,
+      newPin,
+      summary?.mode ?? "pin-aes-gcm",
+    );
+  } finally {
+    priv.fill(0);
+  }
+}
+
 /** Exporta backup portátil cifrado com a senha informada (nunca em texto puro). */
 export async function exportEncryptedWalletBackup(
   nostrPubkey: string,
   unlockPin: string,
   backupPassword: string,
+  opts?: { requireDistinctPassword?: boolean },
 ): Promise<string> {
+  if (opts?.requireDistinctPassword) {
+    if (backupPassword.trim() === unlockPin.trim()) {
+      throw new Error(
+        t({
+          id: "cchat.evmWallet.err.backupSameAsPin",
+          defaultMessage: "Backup password must be different from your unlock PIN.",
+        }),
+      );
+    }
+    const strength = evaluateBackupPasswordStrength(backupPassword);
+    if (!strength.meetsPolicy) {
+      throw new Error(
+        t(
+          {
+            id: "cchat.evmWallet.err.backupWeakPassword",
+            defaultMessage:
+              "Set a strong backup password (at least {min} characters, no simple sequence).",
+          },
+          { min: BACKUP_PASSWORD_MIN_LENGTH },
+        ),
+      );
+    }
+  }
   const priv = await unlockEvmPrivateKey(nostrPubkey, unlockPin);
   try {
     const summary = await getStoredWalletSummary(nostrPubkey);
@@ -328,7 +543,9 @@ export async function restoreFromEncryptedBackup(
   backupJson: string,
   backupPassword: string,
   newPin: string,
+  opts?: { strictPin?: boolean },
 ): Promise<EvmWalletSummary> {
+  if (opts?.strictPin) assertStrongPin(newPin);
   const parsed = JSON.parse(backupJson) as {
     type?: string;
     salt: string;
@@ -336,7 +553,9 @@ export async function restoreFromEncryptedBackup(
     ciphertext: string;
   };
   if (parsed?.type !== "armada-evm-backup") {
-    throw new Error("Arquivo de backup inválido");
+    throw new Error(
+      t({ id: "cchat.evmWallet.err.invalidBackupFile", defaultMessage: "Invalid backup file" }),
+    );
   }
   const plainBytes = await decryptSecretWithPin(parsed, backupPassword);
   const decoded = JSON.parse(DECODER.decode(plainBytes)) as {

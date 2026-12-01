@@ -18,6 +18,7 @@ import {
   formatTokenAmount,
   generateDeliveryCode,
   generateSalt,
+  getEscrowStatusLabel,
   hashExtendDeadlineDigest,
   isValidNpub,
   parseAndValidateEscrowOffer,
@@ -217,5 +218,10 @@ describe("escrowClient", () => {
     expect(decoded.status).toBe(1);
     expect(decoded.amount).toBe(25n * 10n ** 18n);
     expect(SUPPORTED_CHAINS[8453]?.name).toBe("Base");
+    expect(getEscrowStatusLabel(0)).toBe("None");
+    expect(getEscrowStatusLabel(1)).toBe("Locked (In delivery)");
+    expect(getEscrowStatusLabel(2)).toBe("Released");
+    expect(getEscrowStatusLabel(3)).toBe("In dispute");
+    expect(getEscrowStatusLabel(4)).toBe("Refunded");
   });
 });

@@ -48,6 +48,7 @@ import { clearMuteListMemos } from "@/hooks/useMuteList";
 import { resetSettingsKeysAnnouncements } from "@/hooks/useSettingsKeys";
 import { clearGroupListMemo } from "@/hooks/useUserGroupList";
 import { clearAttachmentCache } from "@/lib/encryptedMedia";
+import { clearEvmSessionKey } from "@/lib/evmWallet";
 import { clearMediaCacheMemory } from "@/lib/mediaCache";
 import { closeAllNip46Transports } from "@/lib/nip46Transport";
 import { PUSH_STATE_DB_NAME } from "@/lib/pushState";
@@ -186,6 +187,7 @@ function clearSessionMemos(): void {
   clearPendingDm17();
   clearMuteListMemos();
   clearGroupListMemo();
+  clearEvmSessionKey();
   clearAttachmentCache();
   clearEvictedMediaMemory();
   clearCharacterCardCache();

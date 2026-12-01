@@ -1,16 +1,22 @@
 import {
+  ESCROW_STATUS_MESSAGES,
   ORDER_STATUS_LABELS,
   SUPPORTED_CHAINS,
   canonicalOrderSeed,
   computeCommitment,
   deriveOrderSecret,
+  encodeApproveCall,
   encodeConfirmDeliveryCall,
+  encodeCreateOrderCall,
+  encodeCreateOrderWithPermitCall,
+  encodeExtendDeadlineCall,
   encodeOpenDisputeCall,
   encodeRefundArbiterTimeoutCall,
   encodeRefundBySellerCall,
   encodeRefundTimeoutCall,
   fetchOnchainOrder,
   formatTokenAmount,
+  getEscrowStatusLabel,
   getTestnetOverride,
   isValidAddress,
   parseAndValidateEscrowOffer,
@@ -22,6 +28,7 @@ import {
   type ChainConfig,
   type DeliveryConfirmQr,
   type EscrowOfferQr,
+  type EscrowOrderStatus,
   type Hex,
   type OfferValidationOptions,
   type OnchainOrder,
@@ -29,11 +36,12 @@ import {
   type TokenConfig,
 } from "@/lib/escrowClient";
 
-export { ORDER_STATUS_LABELS, SUPPORTED_CHAINS };
+export { ESCROW_STATUS_MESSAGES, ORDER_STATUS_LABELS, SUPPORTED_CHAINS };
 export type {
   ChainConfig,
   DeliveryConfirmQr,
   EscrowOfferQr,
+  EscrowOrderStatus,
   Hex,
   OfferValidationOptions,
   OnchainOrder,
@@ -49,6 +57,7 @@ export interface EscrowService {
   getTestnetOverride(): TestnetEscrowOverride | null;
   saveTestnetOverride(override: TestnetEscrowOverride): void;
   resolveActiveChainAndTokens(chainId: number): { chain: ChainConfig; tokens: TokenConfig[] };
+  getStatusLabel(status: EscrowOrderStatus | number): string;
   isValidAddress(addr: string): addr is Hex;
   canonicalOrderSeed(params: {
     chainId: number;
@@ -78,6 +87,33 @@ export interface EscrowService {
   fetchOnchainOrder(rpcUrl: string, escrowAddress: Hex, orderId: bigint): Promise<OnchainOrder>;
   parseTokenAmount(decimalText: string, decimals: number): bigint;
   formatTokenAmount(minorUnits: bigint, decimals: number, displayDecimals?: number): string;
+  encodeApproveCall(spender: Hex, amount: bigint): Hex;
+  encodeCreateOrderCall(params: {
+    seller: Hex;
+    arbiter: Hex;
+    token: Hex;
+    amount: bigint;
+    deliveryDeadline: number;
+    codeCommitment: Hex;
+  }): Hex;
+  encodeCreateOrderWithPermitCall(params: {
+    seller: Hex;
+    arbiter: Hex;
+    token: Hex;
+    amount: bigint;
+    deliveryDeadline: number;
+    codeCommitment: Hex;
+    permitDeadline: number;
+    v: number;
+    r: Hex;
+    s: Hex;
+  }): Hex;
+  encodeExtendDeadlineCall(params: {
+    orderId: bigint;
+    newDeadline: number;
+    sigExpiry: number;
+    buyerSignature: Hex;
+  }): Hex;
   encodeConfirmDeliveryCall(orderId: bigint, code: string, salt: Hex): Hex;
   encodeRefundBySellerCall(orderId: bigint): Hex;
   encodeOpenDisputeCall(orderId: bigint): Hex;
@@ -91,6 +127,7 @@ export const escrowService: EscrowService = {
   getTestnetOverride,
   saveTestnetOverride,
   resolveActiveChainAndTokens,
+  getStatusLabel: getEscrowStatusLabel,
   isValidAddress,
   canonicalOrderSeed,
   deriveOrderSecret,
@@ -101,6 +138,10 @@ export const escrowService: EscrowService = {
   fetchOnchainOrder,
   parseTokenAmount,
   formatTokenAmount,
+  encodeApproveCall,
+  encodeCreateOrderCall,
+  encodeCreateOrderWithPermitCall,
+  encodeExtendDeadlineCall,
   encodeConfirmDeliveryCall,
   encodeRefundBySellerCall,
   encodeOpenDisputeCall,

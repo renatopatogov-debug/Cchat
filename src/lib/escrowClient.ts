@@ -6,6 +6,8 @@ import { bytesToHex, concatBytes, hexToBytes } from "@noble/hashes/utils.js";
 import { nip19 } from "nostr-tools";
 import { z } from "zod";
 
+import { defineMessages, t } from "@/i18n";
+
 const ENCODER = new TextEncoder();
 const DECODER = new TextDecoder();
 
@@ -140,12 +142,25 @@ export function resolveActiveChainAndTokens(chainId: number): {
   };
 }
 
+export const ESCROW_STATUS_MESSAGES = defineMessages({
+  0: { id: "cchat.escrow.status.none", defaultMessage: "None" },
+  1: { id: "cchat.escrow.status.locked", defaultMessage: "Locked (In delivery)" },
+  2: { id: "cchat.escrow.status.released", defaultMessage: "Released" },
+  3: { id: "cchat.escrow.status.disputed", defaultMessage: "In dispute" },
+  4: { id: "cchat.escrow.status.refunded", defaultMessage: "Refunded" },
+});
+
+export function getEscrowStatusLabel(status: EscrowOrderStatus | number): string {
+  const key = (status >= 0 && status <= 4 ? status : 0) as EscrowOrderStatus;
+  return t(ESCROW_STATUS_MESSAGES[key]);
+}
+
 export const ORDER_STATUS_LABELS = [
-  "Inexistente",
-  "Travado (Em entrega)",
-  "Liberado",
-  "Em disputa",
-  "Reembolsado",
+  "None",
+  "Locked (In delivery)",
+  "Released",
+  "In dispute",
+  "Refunded",
 ] as const;
 
 export type EscrowOrderStatus = 0 | 1 | 2 | 3 | 4;
@@ -218,7 +233,9 @@ export function isValidNpub(npub: string): boolean {
 
 export function normalizeAddress(addr: string): Hex {
   if (!isValidAddress(addr)) {
-    throw new Error(`Endereço EVM inválido: ${addr}`);
+    throw new Error(
+      t({ id: "cchat.escrow.err.invalidEvmAddress", defaultMessage: "Invalid EVM address: {addr}" }, { addr }),
+    );
   }
   const clean = addr.slice(2).toLowerCase();
   const hash = bytesToHex(keccak_256(ENCODER.encode(clean)));
@@ -237,18 +254,28 @@ export function addressFromPrivateKey(privateKey: Uint8Array): Hex {
 
 export function encodeUint256(value: bigint | number): Uint8Array {
   const v = typeof value === "number" ? BigInt(value) : value;
-  if (v < 0n || v >= 1n << 256n) throw new Error("uint256 fora do intervalo");
+  if (v < 0n || v >= 1n << 256n) {
+    throw new Error(
+      t({ id: "cchat.escrow.err.uintOutOfRange", defaultMessage: "Numeric value out of uint256 range" }),
+    );
+  }
   return hexToBytes(v.toString(16).padStart(64, "0"));
 }
 
 export function encodeAddress(addr: string): Uint8Array {
-  if (!isValidAddress(addr)) throw new Error(`Endereço inválido: ${addr}`);
+  if (!isValidAddress(addr)) {
+    throw new Error(
+      t({ id: "cchat.escrow.err.invalidAddress", defaultMessage: "Invalid address: {addr}" }, { addr }),
+    );
+  }
   return hexToBytes(strip0x(addr).toLowerCase().padStart(64, "0"));
 }
 
 export function encodeBytes32(value: Hex): Uint8Array {
   const clean = strip0x(value);
-  if (!/^[0-9a-fA-F]{1,64}$/.test(clean)) throw new Error("bytes32 inválido");
+  if (!/^[0-9a-fA-F]{1,64}$/.test(clean)) {
+    throw new Error(t({ id: "cchat.escrow.err.invalidBytes32", defaultMessage: "Invalid bytes32 value" }));
+  }
   return hexToBytes(clean.padStart(64, "0"));
 }
 
@@ -349,7 +376,12 @@ export function deriveOrderSecret(
 /** Espelha exatamente keccak256(abi.encode(uint256 code, uint256 salt)) do DeliveryEscrow.sol. */
 export function computeCommitment(code: string, salt: Hex): Hex {
   if (!/^\d{6}$/.test(code)) {
-    throw new Error("Código de entrega deve ter exatamente 6 dígitos numéricos");
+    throw new Error(
+      t({
+        id: "cchat.escrow.err.invalidDeliveryCode",
+        defaultMessage: "Delivery code must be exactly 6 numeric digits",
+      }),
+    );
   }
   const encoded = concatBytes(encodeUint256(BigInt(code)), encodeUint256(BigInt(salt)));
   return ensureHex(keccak_256(encoded));
@@ -446,10 +478,18 @@ export function signDigestEth(digest: Uint8Array, privateKey: Uint8Array): Hex {
 
 export function recoverAddressFromEthSig(digest: Uint8Array, signature: Hex): Hex {
   const bytes = hexToBytes(strip0x(signature));
-  if (bytes.length !== 65) throw new Error("Assinatura EIP-712 deve ter 65 bytes");
+  if (bytes.length !== 65) {
+    throw new Error(
+      t({ id: "cchat.escrow.err.sigLength", defaultMessage: "EIP-712 signature must be 65 bytes" }),
+    );
+  }
   const v = bytes[64];
   const recid = v >= 27 ? v - 27 : v;
-  if (recid !== 0 && recid !== 1) throw new Error("Recovery ID inválido");
+  if (recid !== 0 && recid !== 1) {
+    throw new Error(
+      t({ id: "cchat.escrow.err.invalidRecoveryId", defaultMessage: "Invalid signature recovery ID" }),
+    );
+  }
 
   const sigRec = new Uint8Array(65);
   sigRec[0] = recid;
@@ -486,29 +526,59 @@ export function parseAndValidateEscrowOffer(
   try {
     parsedJson = JSON.parse(rawJson);
   } catch {
-    return { ok: false, reason: "QR Code inválido (não é um JSON válido)." };
+    return {
+      ok: false,
+      reason: t({ id: "cchat.escrow.qr.invalidJson", defaultMessage: "Invalid QR Code (malformed JSON)." }),
+    };
   }
 
   const res = EscrowOfferQrSchema.safeParse(parsedJson);
   if (!res.success) {
-    return { ok: false, reason: "Estrutura do QR v2 inválida." };
+    return {
+      ok: false,
+      reason: t({ id: "cchat.escrow.qr.invalidSchema", defaultMessage: "Invalid QR v2 payload structure." }),
+    };
   }
   const offer = res.data;
   const nowSec = options.nowSec ?? Math.floor(Date.now() / 1000);
 
   if (!isValidNpub(offer.sellerNpub)) {
-    return { ok: false, reason: "Identidade Nostr (sellerNpub) inválida no QR." };
+    return {
+      ok: false,
+      reason: t({ id: "cchat.escrow.qr.invalidNpub", defaultMessage: "Invalid Nostr identity (sellerNpub) in QR." }),
+    };
   }
   if (options.expectedSellerNpub && offer.sellerNpub !== options.expectedSellerNpub) {
-    return { ok: false, reason: "O QR pertence a outro vendedor diferente desta conversa." };
+    return {
+      ok: false,
+      reason: t({
+        id: "cchat.escrow.qr.wrongSeller",
+        defaultMessage: "This QR belongs to a different seller than this conversation.",
+      }),
+    };
   }
 
   if (options.expectedChainId !== undefined && offer.chainId !== options.expectedChainId) {
-    return { ok: false, reason: `Rede incompatível (esperada ${options.expectedChainId}, recebida ${offer.chainId}).` };
+    return {
+      ok: false,
+      reason: t(
+        {
+          id: "cchat.escrow.qr.wrongChain",
+          defaultMessage: "Incompatible network (expected {expected}, got {actual}).",
+        },
+        { expected: options.expectedChainId, actual: offer.chainId },
+      ),
+    };
   }
 
   if (!SUPPORTED_CHAINS[offer.chainId]) {
-    return { ok: false, reason: `Rede chainId=${offer.chainId} não suportada.` };
+    return {
+      ok: false,
+      reason: t(
+        { id: "cchat.escrow.qr.unsupportedChain", defaultMessage: "Unsupported network (chainId={chainId})." },
+        { chainId: offer.chainId },
+      ),
+    };
   }
 
   const { chain, tokens: activeTokens } = resolveActiveChainAndTokens(offer.chainId);
@@ -521,7 +591,13 @@ export function parseAndValidateEscrowOffer(
     .filter((a) => a !== "0x0000000000000000000000000000000000000000");
 
   if (!allowedEscrows.includes(offer.escrow.toLowerCase())) {
-    return { ok: false, reason: "Contrato de escrow fora da whitelist oficial do app." };
+    return {
+      ok: false,
+      reason: t({
+        id: "cchat.escrow.qr.unlistedEscrow",
+        defaultMessage: "Escrow contract is not in the official app whitelist.",
+      }),
+    };
   }
 
   const allTokens = [...activeTokens, ...(options.extraAllowedTokens ?? [])];
@@ -529,19 +605,43 @@ export function parseAndValidateEscrowOffer(
     (t) => t.chainId === offer.chainId && t.address.toLowerCase() === offer.token.toLowerCase(),
   );
   if (!token) {
-    return { ok: false, reason: "Token não consta na whitelist oficial (possível token falso)." };
+    return {
+      ok: false,
+      reason: t({
+        id: "cchat.escrow.qr.unlistedToken",
+        defaultMessage: "Token is not in the official whitelist (possible spoofed token).",
+      }),
+    };
   }
   if (offer.decimals !== token.decimals) {
-    return { ok: false, reason: "Casas decimais divergentes do token oficial." };
+    return {
+      ok: false,
+      reason: t({
+        id: "cchat.escrow.qr.decimalsMismatch",
+        defaultMessage: "Token decimals do not match the official token contract.",
+      }),
+    };
   }
   if (BigInt(offer.amount) <= 0n) {
-    return { ok: false, reason: "Valor do pedido deve ser maior que zero." };
+    return {
+      ok: false,
+      reason: t({ id: "cchat.escrow.qr.zeroAmount", defaultMessage: "Order amount must be greater than zero." }),
+    };
   }
   if (offer.exp <= nowSec) {
-    return { ok: false, reason: "Este QR Code expirou. Peça um novo ao vendedor." };
+    return {
+      ok: false,
+      reason: t({
+        id: "cchat.escrow.qr.expiredOffer",
+        defaultMessage: "This QR Code has expired. Ask the seller for a new one.",
+      }),
+    };
   }
   if (offer.deadline <= nowSec) {
-    return { ok: false, reason: "Prazo de entrega inválido (no passado)." };
+    return {
+      ok: false,
+      reason: t({ id: "cchat.escrow.qr.pastDeadline", defaultMessage: "Invalid delivery deadline (in the past)." }),
+    };
   }
 
   try {
@@ -549,10 +649,22 @@ export function parseAndValidateEscrowOffer(
     const digest = hashEscrowOfferDigest(rest);
     const recovered = recoverAddressFromEthSig(digest, sig as Hex);
     if (recovered.toLowerCase() !== offer.seller.toLowerCase()) {
-      return { ok: false, reason: "Assinatura EIP-712 não confere com o vendedor informado." };
+      return {
+        ok: false,
+        reason: t({
+          id: "cchat.escrow.qr.sigMismatch",
+          defaultMessage: "EIP-712 signature does not match the stated seller address.",
+        }),
+      };
     }
   } catch {
-    return { ok: false, reason: "Falha ao verificar assinatura criptográfica do vendedor." };
+    return {
+      ok: false,
+      reason: t({
+        id: "cchat.escrow.qr.sigVerifyFailed",
+        defaultMessage: "Failed to verify the seller's cryptographic signature.",
+      }),
+    };
   }
 
   return { ok: true, offer, token };
@@ -566,14 +678,29 @@ export function parseDeliveryConfirmQr(
   try {
     parsed = JSON.parse(rawJson);
   } catch {
-    return { ok: false, reason: "QR de entrega inválido." };
+    return {
+      ok: false,
+      reason: t({ id: "cchat.escrow.deliveryQr.invalidJson", defaultMessage: "Invalid delivery confirmation QR." }),
+    };
   }
   const res = DeliveryConfirmQrSchema.safeParse(parsed);
   if (!res.success) {
-    return { ok: false, reason: "Formato do QR de entrega inválido." };
+    return {
+      ok: false,
+      reason: t({
+        id: "cchat.escrow.deliveryQr.invalidSchema",
+        defaultMessage: "Invalid delivery confirmation QR format.",
+      }),
+    };
   }
   if (res.data.exp <= nowSec) {
-    return { ok: false, reason: "QR de entrega expirado. Peça ao comprador para reexibir." };
+    return {
+      ok: false,
+      reason: t({
+        id: "cchat.escrow.deliveryQr.expired",
+        defaultMessage: "Delivery QR expired. Ask the buyer to display it again.",
+      }),
+    };
   }
   return { ok: true, payload: res.data };
 }
@@ -645,7 +772,11 @@ export function encodeCreateOrderWithPermitCall(params: {
 }
 
 export function encodeConfirmDeliveryCall(orderId: bigint, code: string, salt: Hex): Hex {
-  if (!/^\d{6}$/.test(code)) throw new Error("Código inválido");
+  if (!/^\d{6}$/.test(code)) {
+    throw new Error(
+      t({ id: "cchat.escrow.err.invalidCode", defaultMessage: "Invalid delivery code" }),
+    );
+  }
   const selector = functionSelector("confirmDelivery(uint256,uint256,uint256)");
   return ensureHex(
     concatBytes(
@@ -734,7 +865,9 @@ export function decodeOrderResult(orderId: bigint, returnData: Hex): OnchainOrde
   // 0: buyer, 1: status, 2: seller, 3: deliveryDeadline, 4: arbiter,
   // 5: disputedAt, 6: token, 7: amount, 8: codeCommitment, 9: deadlineNonce
   if (bytes.length < 320) {
-    throw new Error("Resposta inválida de orders(uint256)");
+    throw new Error(
+      t({ id: "cchat.escrow.err.invalidOrderResponse", defaultMessage: "Invalid orders(uint256) RPC response" }),
+    );
   }
   const statusNum = Number(wordToBigInt(readWord(bytes, 1))) as EscrowOrderStatus;
   return {
@@ -757,11 +890,18 @@ export function decodeOrderResult(orderId: bigint, returnData: Hex): OnchainOrde
 export function parseTokenAmount(decimalText: string, decimals: number): bigint {
   const trimmed = decimalText.trim().replace(",", ".");
   if (!/^\d+(?:\.\d+)?$/.test(trimmed)) {
-    throw new Error("Valor numérico inválido");
+    throw new Error(
+      t({ id: "cchat.escrow.err.invalidNumericAmount", defaultMessage: "Invalid numeric amount" }),
+    );
   }
   const [whole, frac = ""] = trimmed.split(".");
   if (frac.length > decimals) {
-    throw new Error(`Máximo de ${decimals} casas decimais suportadas`);
+    throw new Error(
+      t(
+        { id: "cchat.escrow.err.tooManyDecimals", defaultMessage: "Maximum of {decimals} decimal places supported" },
+        { decimals },
+      ),
+    );
   }
   const paddedFrac = frac.padEnd(decimals, "0");
   return BigInt(`${whole}${paddedFrac}`);
@@ -775,21 +915,25 @@ export function formatTokenAmount(minorUnits: bigint, decimals: number, displayD
   return displayDecimals > 0 ? `${whole.toString()}.${fracStr}` : whole.toString();
 }
 
-async function rpcCall<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
+export async function rpcCall<T>(rpcUrl: string, method: string, params: unknown[]): Promise<T> {
   const res = await fetch(rpcUrl, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
   });
   if (!res.ok) {
-    throw new Error(`RPC HTTP ${res.status}`);
+    throw new Error(
+      t({ id: "cchat.evmRpc.httpError", defaultMessage: "RPC HTTP {status}" }, { status: res.status }),
+    );
   }
   const json = (await res.json()) as { result?: T; error?: { message?: string } };
   if (json.error) {
-    throw new Error(json.error.message ?? "Erro desconhecido do nó RPC");
+    throw new Error(
+      json.error.message ?? t({ id: "cchat.evmRpc.unknownError", defaultMessage: "Unknown RPC node error" }),
+    );
   }
   if (json.result === undefined) {
-    throw new Error("Resposta RPC vazia");
+    throw new Error(t({ id: "cchat.evmRpc.emptyResponse", defaultMessage: "Empty RPC response" }));
   }
   return json.result;
 }

@@ -6,6 +6,7 @@ import { Link } from "react-router-dom";
 import { BlurhashCanvas } from "@/components/BlurhashCanvas";
 import { AudioMessage } from "@/components/chat/AudioMessage";
 import { CashuToken } from "@/components/chat/CashuToken";
+import { ChatEscrowOfferEmbed, ChatEscrowOrderEmbed } from "@/components/chat/ChatEscrowEmbed";
 import { CharacterCardEmbed } from "@/components/chat/CharacterCard";
 import { rememberImageDim, seenImageDim } from "@/components/chat/imageDims";
 import { emojify } from "@/components/chat/emojify";
@@ -35,6 +36,10 @@ import { type MentionNameMap, useMentionNameMap } from "@/hooks/useMentionNameMa
 import { useCustomEmojis } from "@/hooks/useCustomEmojis";
 import { useScopedDisplayName } from "@/hooks/useScopedDisplayName";
 import { CASHU_TOKEN_PATTERN, parseCashuToken } from "@/lib/cashu";
+import {
+  CHAT_ESCROW_OFFER_PREFIX,
+  CHAT_ESCROW_PATTERN,
+} from "@/lib/chatEscrow";
 import { isCharacterCardCandidate, sniffCharacterCard } from "@/lib/characterCard";
 import { buildEmojiMap } from "@/lib/customEmoji";
 import { canCopyImages, writeClipboardImage, writeClipboardText } from "@/lib/clipboard";
@@ -200,6 +205,8 @@ export type ContentToken =
   | { type: "relay-link"; url: string }
   | { type: "lightning-invoice"; invoice: string }
   | { type: "cashu-token"; raw: string }
+  | { type: "escrow-offer"; raw: string }
+  | { type: "escrow-order"; raw: string }
   | { type: "code-block"; code: string; lang?: string }
   | { type: "inline-code"; code: string }
   | { type: "quote"; tokens: ContentToken[] }
@@ -232,6 +239,8 @@ function collapseAroundBlocks(tokens: ContentToken[]): ContentToken[] {
       || (token.type === "naddr-embed" && (!token.url || token.addr.kind === 30030))
       || token.type === "lightning-invoice"
       || token.type === "cashu-token"
+      || token.type === "escrow-offer"
+      || token.type === "escrow-order"
       || token.type === "code-block" || token.type === "quote"
       || token.type === "invite-embed"
       || token.type === "buzz-invite-embed"
@@ -488,7 +497,8 @@ const SEGMENT_RE = new RegExp(
   `|(${CASHU_TOKEN_PATTERN})` +
   "|(magnet:\\?[^\\s<>|]+)" +
   "|(nsite:\\/\\/[^\\s<>|]+)" +
-  "|((?:bitcoin|lightning):[^\\s<>|\"]+)",
+  "|((?:bitcoin|lightning):[^\\s<>|\"]+)" +
+  `|(${CHAT_ESCROW_PATTERN})`,
   "giu",
 );
 
@@ -561,6 +571,7 @@ function ChatContentInner({ event, className, disableNoteEmbeds = false, highlig
         const magnet = match[10];
         const nsite = match[11];
         const payment = match[12];
+        const chatEscrow = match[13];
         const { 4: nostrPrefix, 5: nostrData, 6: barePrefix, 7: bareData } = match;
         const index = match.index;
 
@@ -591,6 +602,12 @@ function ChatContentInner({ event, className, disableNoteEmbeds = false, highlig
             parseCashuToken(cashu)
               ? { type: "cashu-token", raw: cashu }
               : { type: "text", value: cashu },
+          );
+        } else if (chatEscrow) {
+          out.push(
+            chatEscrow.startsWith(CHAT_ESCROW_OFFER_PREFIX)
+              ? { type: "escrow-offer", raw: chatEscrow }
+              : { type: "escrow-order", raw: chatEscrow },
           );
         } else if (url) {
           // Strip trailing punctuation (not for markdown images, delimited by `)`).
@@ -1591,6 +1608,16 @@ function ChatContentInner({ event, className, disableNoteEmbeds = false, highlig
         return <LightningInvoice key={key} invoice={token.invoice} />;
       case "cashu-token":
         return <CashuToken key={key} raw={token.raw} />;
+      case "escrow-offer":
+        if (inQuote) {
+          return <span key={key} className="font-mono text-xs break-all">{token.raw}</span>;
+        }
+        return <ChatEscrowOfferEmbed key={key} raw={token.raw} authorPubkey={event.pubkey} />;
+      case "escrow-order":
+        if (inQuote) {
+          return <span key={key} className="font-mono text-xs break-all">{token.raw}</span>;
+        }
+        return <ChatEscrowOrderEmbed key={key} raw={token.raw} />;
     }
   };
 

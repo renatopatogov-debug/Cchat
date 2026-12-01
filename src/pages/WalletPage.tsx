@@ -1157,7 +1157,7 @@ export function WalletPage() {
             </div>
           ) : (
             <>
-              <PillTabs
+              <PillTabs<WalletTabId>
                 tabs={walletTabs}
                 value={activeTab}
                 onChange={setActiveTab}

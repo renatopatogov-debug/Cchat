@@ -63,26 +63,6 @@ export function EscrowOrderCard({
   const [manualSalt, setManualSalt] = useState("");
   const [executing, setExecuting] = useState(false);
 
-  const runExecute = useCallback(
-    async (to: Hex, data: Hex, label: string) => {
-      if (!onExecuteCalldata) return;
-      setExecuting(true);
-      try {
-        await onExecuteCalldata(to, data, label);
-        await refreshOnchain();
-      } catch (e) {
-        toast({
-          title: label,
-          description: e instanceof Error ? e.message : String(e),
-          variant: "destructive",
-        });
-      } finally {
-        setExecuting(false);
-      }
-    },
-    [onExecuteCalldata, refreshOnchain],
-  );
-
   const { chain, tokens } = escrowService.resolveActiveChainAndTokens(chainId);
   const activeSecret = buyerSecret ?? recoveredSecret;
 
@@ -118,6 +98,26 @@ export function EscrowOrderCard({
   useEffect(() => {
     void refreshOnchain();
   }, [refreshOnchain]);
+
+  const runExecute = useCallback(
+    async (to: Hex, data: Hex, label: string) => {
+      if (!onExecuteCalldata) return;
+      setExecuting(true);
+      try {
+        await onExecuteCalldata(to, data, label);
+        await refreshOnchain();
+      } catch (e) {
+        toast({
+          title: label,
+          description: e instanceof Error ? e.message : String(e),
+          variant: "destructive",
+        });
+      } finally {
+        setExecuting(false);
+      }
+    },
+    [onExecuteCalldata, refreshOnchain],
+  );
 
   const tokenMeta = order
     ? tokens.find((t) => t.address.toLowerCase() === order.token.toLowerCase())
